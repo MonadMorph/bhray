@@ -1,0 +1,321 @@
+Tesla V100-PCIE-16GB, 535.216.03, 1380 MHz
+current: b7fd24f + working tree; original: 1dd6ce9 (unmodified copy, kernel baseline) in <repo>/.claude/worktrees/kernel-opt/out/pristine_1dd6ce9
+##### ladder
+original  base  bench r=30         fp32      139.2 ms  steps     314  (25 s)
+original  base  bench r=30         fp64      338.7 ms  steps     314  (27 s)
+original  base  film 300 r=7.80    fp32      573.8 ms  steps     278  (29 s)
+original  base  film 300 r=7.80    fp64     1436.2 ms  steps     278  (35 s)
+original  base  film 2400 r=1.33   fp32     2485.9 ms  steps    1440  (45 s)
+original  base  film 2400 r=1.33   fp64     5857.0 ms  steps    1440  (68 s)
+original  base  film 2600 r=0.77   fp32     2940.1 ms  steps    1737  (80 s)
+original  base  film 2600 r=0.77   fp64     6898.9 ms  steps    1737  (108 s)
+wrote <repo>/presentation/results/ladder_original.csv
+optimized base  bench r=30         fp32       77.6 ms  steps     314  (26 s)
+optimized stops bench r=30         fp32       67.4 ms  steps     277  (26 s)
+optimized base  bench r=30         fp64      157.8 ms  steps     314  (26 s)
+optimized stops bench r=30         fp64      140.2 ms  steps     277  (27 s)
+optimized base  film 300 r=7.80    fp32      351.8 ms  steps     278  (29 s)
+optimized stops film 300 r=7.80    fp32      309.5 ms  steps     238  (30 s)
+optimized base  film 300 r=7.80    fp64      827.0 ms  steps     278  (33 s)
+optimized stops film 300 r=7.80    fp64      736.6 ms  steps     238  (36 s)
+optimized base  film 2400 r=1.33   fp32     1415.4 ms  steps    1440  (42 s)
+optimized stops film 2400 r=1.33   fp32      371.3 ms  steps     327  (43 s)
+optimized base  film 2400 r=1.33   fp64     2881.5 ms  steps    1440  (55 s)
+optimized stops film 2400 r=1.33   fp64      827.9 ms  steps     327  (58 s)
+optimized base  film 2600 r=0.77   fp32     1659.0 ms  steps    1737  (65 s)
+optimized stops film 2600 r=0.77   fp32      212.6 ms  steps     193  (66 s)
+optimized base  film 2600 r=0.77   fp64     3330.4 ms  steps    1737  (79 s)
+optimized stops film 2600 r=0.77   fp64      471.0 ms  steps     193  (81 s)
+wrote <repo>/presentation/results/ladder_optimized.csv
+##### film
+original  frame    0 r =   8.000  base 584.8 ms
+original  frame   50 r =   7.995  base 570.1 ms
+original  frame  100 r =   7.978  base 571.0 ms
+original  frame  150 r =   7.951  base 572.1 ms
+original  frame  200 r =   7.912  base 572.7 ms
+original  frame  250 r =   7.862  base 573.7 ms
+original  frame  300 r =   7.801  base 574.9 ms
+original  frame  350 r =   7.728  base 576.0 ms
+original  frame  400 r =   7.644  base 577.0 ms
+original  frame  450 r =   7.547  base 578.3 ms
+original  frame  500 r =   7.438  base 579.5 ms
+original  frame  550 r =   7.317  base 579.8 ms
+original  frame  600 r =   7.182  base 580.4 ms
+original  frame  650 r =   7.033  base 581.3 ms
+original  frame  700 r =   6.871  base 581.7 ms
+original  frame  750 r =   6.693  base 581.7 ms
+original  frame  800 r =   6.499  base 582.3 ms
+original  frame  850 r =   6.289  base 582.7 ms
+original  frame  900 r =   6.065  base 582.8 ms
+original  frame  950 r =   5.835  base 582.7 ms
+original  frame 1000 r =   5.598  base 583.6 ms
+original  frame 1050 r =   5.357  base 584.8 ms
+original  frame 1100 r =   5.113  base 585.4 ms
+original  frame 1150 r =   4.864  base 587.4 ms
+original  frame 1200 r =   4.613  base 589.8 ms
+original  frame 1250 r =   4.358  base 593.3 ms
+original  frame 1300 r =   4.101  base 598.1 ms
+original  frame 1350 r =   3.843  base 604.6 ms
+original  frame 1400 r =   3.603  base 612.6 ms
+original  frame 1450 r =   3.386  base 622.7 ms
+original  frame 1500 r =   3.186  base 634.6 ms
+original  frame 1550 r =   3.002  base 648.7 ms
+original  frame 1600 r =   2.831  base 670.5 ms
+original  frame 1650 r =   2.671  base 715.5 ms
+original  frame 1700 r =   2.520  base 800.7 ms
+original  frame 1750 r =   2.377  base 999.4 ms
+original  frame 1800 r =   2.242  base 1048.5 ms
+original  frame 1850 r =   2.119  base 1083.6 ms
+original  frame 1900 r =   2.006  base 1108.0 ms
+original  frame 1950 r =   1.906  base 1125.8 ms
+original  frame 2000 r =   1.819  base 1140.0 ms
+original  frame 2050 r =   1.741  base 1144.0 ms
+original  frame 2100 r =   1.672  base 1149.0 ms
+original  frame 2150 r =   1.609  base 1149.1 ms
+original  frame 2200 r =   1.551  base 1146.4 ms
+original  frame 2250 r =   1.496  base 2314.0 ms
+original  frame 2300 r =   1.445  base 2366.0 ms
+original  frame 2350 r =   1.392  base 2420.9 ms
+original  frame 2400 r =   1.328  base 2491.8 ms
+original  frame 2450 r =   1.249  base 2567.8 ms
+original  frame 2500 r =   1.143  base 2604.2 ms
+original  frame 2550 r =   0.979  base 2710.4 ms
+original  frame 2600 r =   0.771  base 2936.3 ms
+original  frame 2650 r =   0.543  base 3153.8 ms
+wrote <repo>/presentation/results/film_original.csv
+optimized frame    0 r =   8.000  base 371.3 ms  stops 299.9 ms
+optimized frame   50 r =   7.995  base 349.3 ms  stops 301.5 ms
+optimized frame  100 r =   7.978  base 349.8 ms  stops 303.6 ms
+optimized frame  150 r =   7.951  base 350.0 ms  stops 305.1 ms
+optimized frame  200 r =   7.912  base 350.6 ms  stops 306.7 ms
+optimized frame  250 r =   7.862  base 351.0 ms  stops 308.1 ms
+optimized frame  300 r =   7.801  base 351.7 ms  stops 309.4 ms
+optimized frame  350 r =   7.728  base 352.2 ms  stops 310.8 ms
+optimized frame  400 r =   7.644  base 352.6 ms  stops 311.7 ms
+optimized frame  450 r =   7.547  base 353.3 ms  stops 312.8 ms
+optimized frame  500 r =   7.438  base 353.6 ms  stops 313.3 ms
+optimized frame  550 r =   7.317  base 354.0 ms  stops 313.9 ms
+optimized frame  600 r =   7.182  base 354.3 ms  stops 314.1 ms
+optimized frame  650 r =   7.033  base 354.5 ms  stops 314.2 ms
+optimized frame  700 r =   6.871  base 354.6 ms  stops 314.0 ms
+optimized frame  750 r =   6.693  base 354.6 ms  stops 313.4 ms
+optimized frame  800 r =   6.499  base 354.9 ms  stops 312.9 ms
+optimized frame  850 r =   6.289  base 354.8 ms  stops 312.1 ms
+optimized frame  900 r =   6.065  base 354.7 ms  stops 310.9 ms
+optimized frame  950 r =   5.835  base 354.5 ms  stops 309.3 ms
+optimized frame 1000 r =   5.598  base 354.8 ms  stops 308.1 ms
+optimized frame 1050 r =   5.357  base 355.1 ms  stops 306.4 ms
+optimized frame 1100 r =   5.113  base 355.6 ms  stops 304.6 ms
+optimized frame 1150 r =   4.864  base 356.6 ms  stops 303.2 ms
+optimized frame 1200 r =   4.613  base 358.0 ms  stops 301.3 ms
+optimized frame 1250 r =   4.358  base 359.6 ms  stops 299.8 ms
+optimized frame 1300 r =   4.101  base 362.2 ms  stops 298.2 ms
+optimized frame 1350 r =   3.843  base 365.6 ms  stops 298.2 ms
+optimized frame 1400 r =   3.603  base 370.3 ms  stops 296.8 ms
+optimized frame 1450 r =   3.386  base 376.1 ms  stops 297.5 ms
+optimized frame 1500 r =   3.186  base 385.2 ms  stops 297.3 ms
+optimized frame 1550 r =   3.002  base 391.3 ms  stops 299.5 ms
+optimized frame 1600 r =   2.831  base 404.4 ms  stops 302.3 ms
+optimized frame 1650 r =   2.671  base 430.8 ms  stops 316.7 ms
+optimized frame 1700 r =   2.520  base 478.8 ms  stops 345.0 ms
+optimized frame 1750 r =   2.377  base 594.1 ms  stops 430.4 ms
+optimized frame 1800 r =   2.242  base 615.7 ms  stops 430.1 ms
+optimized frame 1850 r =   2.119  base 633.6 ms  stops 431.1 ms
+optimized frame 1900 r =   2.006  base 646.1 ms  stops 427.3 ms
+optimized frame 1950 r =   1.906  base 654.4 ms  stops 423.3 ms
+optimized frame 2000 r =   1.819  base 660.8 ms  stops 417.4 ms
+optimized frame 2050 r =   1.741  base 662.4 ms  stops 407.3 ms
+optimized frame 2100 r =   1.672  base 663.8 ms  stops 397.4 ms
+optimized frame 2150 r =   1.609  base 661.9 ms  stops 383.8 ms
+optimized frame 2200 r =   1.551  base 658.7 ms  stops 366.7 ms
+optimized frame 2250 r =   1.496  base 1317.9 ms  stops 365.7 ms
+optimized frame 2300 r =   1.445  base 1346.1 ms  stops 369.8 ms
+optimized frame 2350 r =   1.392  base 1376.3 ms  stops 377.1 ms
+optimized frame 2400 r =   1.328  base 1411.8 ms  stops 370.6 ms
+optimized frame 2450 r =   1.249  base 1452.3 ms  stops 343.8 ms
+optimized frame 2500 r =   1.143  base 1470.8 ms  stops 298.1 ms
+optimized frame 2550 r =   0.979  base 1530.2 ms  stops 253.5 ms
+optimized frame 2600 r =   0.771  base 1656.2 ms  stops 212.4 ms
+optimized frame 2650 r =   0.543  base 1777.2 ms  stops 1340.2 ms
+wrote <repo>/presentation/results/film_optimized.csv
+##### kernels (benchmark scene)
+1920x1080, spin 0.9, camera r = 30.0, incl = 80.0 deg, disk on, eps 0.01
+GPU Tesla V100-PCIE-16GB (80 SMs), fp32
+  naive           81.8 ms   25.360 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  tiled           76.4 ms   27.149 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  persistent      99.0 ms   20.956 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  wavefront       96.2 ms   21.546 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  escaped     3.8%
+  horizon     9.1%
+  disk       87.1%
+steps per ray: mean 314, max 3439
+max relative |H| at the end of sky/disk rays: 3.70e-05
+predicted SIMT efficiency, warps as rows : 0.957
+predicted SIMT efficiency, warps as tiles: 0.984
+1920x1080, spin 0.9, camera r = 30.0, incl = 80.0 deg, disk on, eps 0.01
+GPU Tesla V100-PCIE-16GB (80 SMs), fp64
+  naive          182.8 ms   11.342 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  tiled          157.7 ms   13.151 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  persistent     186.6 ms   11.113 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  wavefront      189.9 ms   10.917 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  escaped     3.8%
+  horizon     9.1%
+  disk       87.1%
+steps per ray: mean 314, max 3445
+max relative |H| at the end of sky/disk rays: 5.14e-09
+predicted SIMT efficiency, warps as rows : 0.957
+predicted SIMT efficiency, warps as tiles: 0.984
+##### accuracy (all scenes and candidates)
+== bench: camera r = 30.000 M, 1920x1080 rays; reference fp64 eps 0.000625 r_escape 10000: 2.4 s, mean steps 5176, outcomes 1: 0.0378, 2: 0.0909, 3: 0.8713 (6 s)
+  fp64 eps.02     eps 0.02         84.8 ms  steps     161  outcome 0.00e+00  disk_r_p99 2.71e-08  disk_r_max 4.51e-04  disk_g_p99 2.22e-08  disk_g_max 3.94e-05  sky_px_p99 1.83e-03  sky_px_max 1.64e+00  h_err_p99 1.47e-08  h_err_max 8.00e-08  h_err_frac_gt1e4 0.00e+00  img_p99 1.91e-05  img_p999 1.22e-04  img_max 8.48e-01  img_frac_gt1 0.00e+00
+  fp64 eps.01     eps 0.01        162.1 ms  steps     323  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 1.20e-04  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 1.53e-05  img_max 5.50e-02  img_frac_gt1 0.00e+00
+  fp64 eps.005    eps 0.005       314.6 ms  steps     647  outcome 0.00e+00  disk_r_p99 1.04e-10  disk_r_max 2.01e-06  disk_g_p99 8.30e-11  disk_g_max 1.61e-07  sky_px_p99 7.73e-06  sky_px_max 6.71e-03  h_err_p99 5.57e-11  h_err_max 3.26e-10  h_err_frac_gt1e4 0.00e+00  img_p99 7.45e-09  img_p999 7.63e-06  img_max 3.48e-03  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025      616.4 ms  steps    1294  outcome 0.00e+00  disk_r_p99 6.46e-12  disk_r_max 1.29e-07  disk_g_p99 5.13e-12  disk_g_max 1.03e-08  sky_px_p99 4.88e-07  sky_px_max 4.21e-04  h_err_p99 3.47e-12  h_err_max 2.06e-11  h_err_frac_gt1e4 0.00e+00  img_p99 0.00e+00  img_p999 1.49e-08  img_max 2.14e-04  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125    1214.0 ms  steps    2588  outcome 0.00e+00  disk_r_p99 3.78e-13  disk_r_max 8.18e-09  disk_g_p99 3.11e-13  disk_g_max 6.50e-10  sky_px_p99 2.88e-08  sky_px_max 2.36e-05  h_err_p99 2.16e-13  h_err_max 1.39e-12  h_err_frac_gt1e4 0.00e+00  img_p99 0.00e+00  img_p999 0.00e+00  img_max 3.81e-05  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01        157.7 ms  steps     314  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 1.20e-04  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 2.67e-05  img_max 5.50e-02  img_frac_gt1 0.00e+00
+  fp32 default    eps 0.01         77.1 ms  steps     314  outcome 4.82e-07  disk_r_p99 6.29e-06  disk_r_max 2.26e-01  disk_g_p99 5.44e-06  disk_g_max 3.12e-02  sky_px_p99 2.01e-01  sky_px_max 5.89e+01  h_err_p99 1.69e-06  h_err_max 3.70e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.38e-03  img_p999 2.20e-02  img_max 2.48e+01  img_frac_gt1 2.36e-05
+  fp32 eps.02     eps 0.02         39.8 ms  steps     157  outcome 0.00e+00  disk_r_p99 4.29e-06  disk_r_max 4.37e-01  disk_g_p99 3.73e-06  disk_g_max 1.50e-01  sky_px_p99 1.38e-01  sky_px_max 1.16e+02  h_err_p99 1.06e-06  h_err_max 3.22e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.77e-03  img_p999 2.60e-02  img_max 1.77e+02  img_frac_gt1 1.69e-05
+  fp32 eps.005    eps 0.005       150.2 ms  steps     629  outcome 4.82e-07  disk_r_p99 9.77e-06  disk_r_max 6.76e-01  disk_g_p99 8.31e-06  disk_g_max 1.43e-01  sky_px_p99 2.92e-01  sky_px_max 1.19e+02  h_err_p99 2.70e-06  h_err_max 5.59e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.88e-03  img_p999 4.62e-02  img_max 1.56e+02  img_frac_gt1 3.86e-05
+  fp64 resc300    eps 0.01        155.5 ms  steps     310  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 6.09e-04  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 1.53e-04  img_max 5.50e-02  img_frac_gt1 0.00e+00
+  fp64 resc100    eps 0.01        153.4 ms  steps     306  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 4.93e-02  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.25e-05  img_p999 1.01e-02  img_max 1.61e+00  img_frac_gt1 2.60e-05
+  fp64 stops      eps 0.01        140.2 ms  steps     277  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 1.20e-04  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 2.67e-05  img_max 5.50e-02  img_frac_gt1 0.00e+00
+  fp32 stops      eps 0.01         67.5 ms  steps     277  outcome 4.82e-07  disk_r_p99 6.29e-06  disk_r_max 2.26e-01  disk_g_p99 5.44e-06  disk_g_max 3.12e-02  sky_px_p99 2.01e-01  sky_px_max 5.89e+01  h_err_p99 1.69e-06  h_err_max 3.70e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.38e-03  img_p999 2.20e-02  img_max 2.48e+01  img_frac_gt1 2.36e-05
+  fp64 midpoint   eps 0.01        157.8 ms  steps     314  outcome 0.00e+00  disk_r_p99 1.68e-09  disk_r_max 3.08e-05  disk_g_p99 1.35e-09  disk_g_max 2.54e-06  sky_px_p99 1.20e-04  sky_px_max 1.06e-01  h_err_p99 8.99e-10  h_err_max 5.14e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 2.67e-05  img_max 5.50e-02  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.01         76.7 ms  steps     314  outcome 4.82e-07  disk_r_p99 6.29e-06  disk_r_max 2.26e-01  disk_g_p99 5.44e-06  disk_g_max 3.12e-02  sky_px_p99 2.01e-01  sky_px_max 5.89e+01  h_err_p99 1.69e-06  h_err_max 3.70e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.38e-03  img_p999 2.20e-02  img_max 2.48e+01  img_frac_gt1 2.36e-05
+  fp32 new eps.01 eps 0.01         65.9 ms  steps     273  outcome 4.82e-07  disk_r_p99 6.29e-06  disk_r_max 2.26e-01  disk_g_p99 5.44e-06  disk_g_max 3.12e-02  sky_px_p99 2.01e-01  sky_px_max 5.89e+01  h_err_p99 1.69e-06  h_err_max 3.70e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.37e-03  img_p999 2.18e-02  img_max 2.48e+01  img_frac_gt1 2.36e-05
+  fp32 new eps.02 eps 0.02         34.3 ms  steps     136  outcome 0.00e+00  disk_r_p99 4.29e-06  disk_r_max 4.37e-01  disk_g_p99 3.73e-06  disk_g_max 1.50e-01  sky_px_p99 1.38e-01  sky_px_max 1.16e+02  h_err_p99 1.05e-06  h_err_max 3.22e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.77e-03  img_p999 2.59e-02  img_max 1.77e+02  img_frac_gt1 1.69e-05
+  fp32 new eps.03 eps 0.03         23.4 ms  steps      91  outcome 4.82e-07  disk_r_p99 3.57e-06  disk_r_max 6.94e-02  disk_g_p99 3.09e-06  disk_g_max 6.59e-03  sky_px_p99 1.10e-01  sky_px_max 1.29e+02  h_err_p99 8.75e-07  h_err_max 1.78e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.34e-03  img_p999 1.28e-02  img_max 2.33e+01  img_frac_gt1 1.35e-05
+== sky: camera r = 40.000 M, 1280x720 rays; reference fp64 eps 0.000625 r_escape 10000: 2.7 s, mean steps 12848, outcomes 1: 0.6630, 2: 0.0601, 3: 0.2768 (8 s)
+  fp64 eps.02     eps 0.02         92.9 ms  steps     403  outcome 0.00e+00  disk_r_p99 2.52e-08  disk_r_max 5.53e-05  disk_g_p99 2.57e-08  disk_g_max 5.10e-06  sky_px_p99 1.11e-05  sky_px_max 5.62e+02  h_err_p99 8.81e-09  h_err_max 8.07e-08  h_err_frac_gt1e4 0.00e+00  img_p99 3.43e-05  img_p999 1.98e-04  img_max 7.76e-01  img_frac_gt1 0.00e+00
+  fp64 eps.01     eps 0.01        178.7 ms  steps     805  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 6.86e-07  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.63e-06  img_p999 2.67e-05  img_max 4.98e-02  img_frac_gt1 0.00e+00
+  fp64 eps.005    eps 0.005       349.0 ms  steps    1608  outcome 0.00e+00  disk_r_p99 9.65e-11  disk_r_max 2.33e-07  disk_g_p99 9.45e-11  disk_g_max 1.31e-08  sky_px_p99 4.25e-08  sky_px_max 2.51e+00  h_err_p99 3.40e-11  h_err_max 3.30e-10  h_err_frac_gt1e4 0.00e+00  img_p99 2.86e-06  img_p999 3.81e-05  img_max 1.25e+00  img_frac_gt1 1.09e-06
+  fp64 eps.0025   eps 0.0025      685.8 ms  steps    3213  outcome 0.00e+00  disk_r_p99 5.99e-12  disk_r_max 1.48e-08  disk_g_p99 5.83e-12  disk_g_max 8.19e-10  sky_px_p99 2.56e-09  sky_px_max 1.58e-01  h_err_p99 2.12e-12  h_err_max 2.08e-11  h_err_frac_gt1e4 0.00e+00  img_p99 2.98e-08  img_p999 2.38e-06  img_max 1.98e-04  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125    1352.7 ms  steps    6425  outcome 0.00e+00  disk_r_p99 3.51e-13  disk_r_max 9.35e-10  disk_g_p99 3.66e-13  disk_g_max 5.63e-11  sky_px_p99 1.14e-10  sky_px_max 9.49e-03  h_err_p99 1.32e-13  h_err_max 1.39e-12  h_err_frac_gt1e4 0.00e+00  img_p99 0.00e+00  img_p999 1.49e-08  img_max 3.24e-05  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01        147.2 ms  steps     651  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 7.64e-06  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 2.67e-05  img_p999 1.54e-04  img_max 4.98e-02  img_frac_gt1 0.00e+00
+  fp32 default    eps 0.01         70.1 ms  steps     651  outcome 2.17e-06  disk_r_p99 8.91e-06  disk_r_max 1.54e-02  disk_g_p99 7.89e-06  disk_g_max 3.94e-03  sky_px_p99 6.14e-03  sky_px_max 1.05e+03  h_err_p99 2.65e-06  h_err_max 3.62e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.35e-02  img_p999 9.08e-02  img_max 3.39e+01  img_frac_gt1 1.19e-05
+  fp32 eps.02     eps 0.02         36.0 ms  steps     326  outcome 0.00e+00  disk_r_p99 5.93e-06  disk_r_max 1.83e-02  disk_g_p99 5.33e-06  disk_g_max 2.56e-03  sky_px_p99 3.45e-03  sky_px_max 2.46e+03  h_err_p99 1.53e-06  h_err_max 1.97e-05  h_err_frac_gt1e4 0.00e+00  img_p99 8.12e-03  img_p999 4.89e-02  img_max 1.28e+01  img_frac_gt1 1.30e-05
+  fp32 eps.005    eps 0.005       137.4 ms  steps    1302  outcome 3.26e-06  disk_r_p99 1.38e-05  disk_r_max 2.32e-02  disk_g_p99 1.19e-05  disk_g_max 3.52e-03  sky_px_p99 1.13e-02  sky_px_max 1.48e+02  h_err_p99 4.51e-06  h_err_max 5.92e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.51e-02  img_p999 1.70e-01  img_max 4.60e+01  img_frac_gt1 2.71e-05
+  fp64 resc300    eps 0.01        130.0 ms  steps     571  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 9.47e-04  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.05e-03  img_p999 1.87e-02  img_max 6.06e-02  img_frac_gt1 0.00e+00
+  fp64 resc100    eps 0.01        113.6 ms  steps     498  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 7.73e-02  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 2.49e-01  img_p999 1.53e+00  img_max 4.76e+00  img_frac_gt1 2.41e-03
+  fp64 stops      eps 0.01        141.2 ms  steps     627  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 7.64e-06  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 2.67e-05  img_p999 1.54e-04  img_max 4.98e-02  img_frac_gt1 0.00e+00
+  fp32 stops      eps 0.01         67.5 ms  steps     627  outcome 2.17e-06  disk_r_p99 8.91e-06  disk_r_max 1.54e-02  disk_g_p99 7.89e-06  disk_g_max 3.94e-03  sky_px_p99 6.14e-03  sky_px_max 1.05e+03  h_err_p99 2.65e-06  h_err_max 3.62e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.35e-02  img_p999 9.08e-02  img_max 3.39e+01  img_frac_gt1 1.19e-05
+  fp64 midpoint   eps 0.01        146.9 ms  steps     651  outcome 0.00e+00  disk_r_p99 1.55e-09  disk_r_max 3.64e-06  disk_g_p99 1.54e-09  disk_g_max 2.46e-07  sky_px_p99 7.64e-06  sky_px_max 3.92e+01  h_err_p99 5.45e-10  h_err_max 5.19e-09  h_err_frac_gt1e4 0.00e+00  img_p99 2.67e-05  img_p999 1.54e-04  img_max 4.98e-02  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.01         70.0 ms  steps     651  outcome 2.17e-06  disk_r_p99 8.91e-06  disk_r_max 1.54e-02  disk_g_p99 7.89e-06  disk_g_max 3.94e-03  sky_px_p99 6.14e-03  sky_px_max 1.05e+03  h_err_p99 2.65e-06  h_err_max 3.62e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.35e-02  img_p999 9.08e-02  img_max 3.39e+01  img_frac_gt1 1.19e-05
+  fp32 new eps.01 eps 0.01         59.2 ms  steps     547  outcome 2.17e-06  disk_r_p99 8.91e-06  disk_r_max 1.54e-02  disk_g_p99 7.89e-06  disk_g_max 3.94e-03  sky_px_p99 6.00e-03  sky_px_max 1.05e+03  h_err_p99 2.64e-06  h_err_max 3.62e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.15e-02  img_p999 8.28e-02  img_max 3.39e+01  img_frac_gt1 1.19e-05
+  fp32 new eps.02 eps 0.02         30.4 ms  steps     274  outcome 0.00e+00  disk_r_p99 5.93e-06  disk_r_max 1.83e-02  disk_g_p99 5.33e-06  disk_g_max 2.56e-03  sky_px_p99 3.31e-03  sky_px_max 2.46e+03  h_err_p99 1.53e-06  h_err_max 1.97e-05  h_err_frac_gt1e4 0.00e+00  img_p99 7.23e-03  img_p999 4.36e-02  img_max 1.28e+01  img_frac_gt1 1.30e-05
+  fp32 new eps.03 eps 0.03         20.8 ms  steps     183  outcome 0.00e+00  disk_r_p99 4.89e-06  disk_r_max 6.55e-03  disk_g_p99 4.33e-06  disk_g_max 1.99e-03  sky_px_p99 2.49e-03  sky_px_max 1.26e+03  h_err_p99 1.17e-06  h_err_max 1.19e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.74e-03  img_p999 3.35e-02  img_max 3.67e+00  img_frac_gt1 6.51e-06
+== film300: camera r = 7.801 M, 3840x2160 rays; reference fp64 eps 0.000625 r_escape 10000: 13.7 s, mean steps 4898, outcomes 1: 0.1221, 2: 0.0997, 3: 0.7782 (14 s)
+  fp64 eps.02     eps 0.02        456.6 ms  steps     153  outcome 3.74e-06  sky_px_p99 1.94e-05  sky_px_max 3.85e+00  slab_Y_p99 1.05e-02  slab_Y_max 2.61e-02  slab_trans_p99 2.06e-04  slab_trans_max 3.74e-03  h_err_p99 1.65e-08  h_err_max 7.60e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.34e-01  img_p999 2.80e-01  img_max 5.15e-01  img_frac_gt1 0.00e+00
+  fp64 eps.01     eps 0.01        887.5 ms  steps     307  outcome 8.44e-07  sky_px_p99 1.31e-06  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.80e-02  img_p999 6.94e-02  img_max 1.64e-01  img_frac_gt1 0.00e+00
+  fp64 eps.005    eps 0.005      1751.6 ms  steps     613  outcome 1.21e-07  sky_px_p99 8.55e-08  sky_px_max 1.65e-02  slab_Y_p99 6.46e-04  slab_Y_max 7.49e-03  slab_trans_p99 1.09e-04  slab_trans_max 2.40e-04  h_err_p99 6.15e-11  h_err_max 3.11e-10  h_err_frac_gt1e4 0.00e+00  img_p99 1.43e-02  img_p999 1.71e-02  img_max 6.83e-02  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025     3466.6 ms  steps    1225  outcome 0.00e+00  sky_px_p99 5.52e-09  sky_px_max 1.04e-03  slab_Y_p99 1.54e-04  slab_Y_max 3.94e-03  slab_trans_p99 6.10e-05  slab_trans_max 1.09e-04  h_err_p99 3.81e-12  h_err_max 1.97e-11  h_err_frac_gt1e4 0.00e+00  img_p99 3.63e-03  img_p999 4.08e-03  img_max 3.26e-02  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125    6869.6 ms  steps    2449  outcome 0.00e+00  sky_px_p99 3.75e-10  sky_px_max 5.67e-05  slab_Y_p99 3.22e-05  slab_Y_max 1.86e-03  slab_trans_p99 2.86e-05  slab_trans_max 5.65e-05  h_err_p99 2.37e-13  h_err_max 1.38e-12  h_err_frac_gt1e4 0.00e+00  img_p99 1.24e-03  img_p999 1.35e-03  img_max 1.07e-02  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01        827.3 ms  steps     278  outcome 8.44e-07  sky_px_p99 1.31e-06  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.80e-02  img_p999 6.94e-02  img_max 1.64e-01  img_frac_gt1 0.00e+00
+  fp32 default    eps 0.01        351.7 ms  steps     278  outcome 9.65e-07  sky_px_p99 1.59e-02  sky_px_max 8.61e+02  slab_Y_p99 2.62e-03  slab_Y_max 6.76e-01  slab_trans_p99 1.59e-04  slab_trans_max 4.41e-01  h_err_p99 2.02e-06  h_err_max 3.92e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.86e-02  img_p999 7.06e-02  img_max 1.43e+01  img_frac_gt1 2.75e-05
+  fp32 eps.02     eps 0.02        180.3 ms  steps     139  outcome 3.74e-06  sky_px_p99 1.13e-02  sky_px_max 4.73e+02  slab_Y_p99 1.05e-02  slab_Y_max 7.22e-01  slab_trans_p99 2.06e-04  slab_trans_max 3.45e-01  h_err_p99 1.25e-06  h_err_max 3.30e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.34e-01  img_p999 2.80e-01  img_max 6.94e+00  img_frac_gt1 1.88e-05
+  fp32 eps.005    eps 0.005       699.4 ms  steps     556  outcome 6.03e-07  sky_px_p99 2.35e-02  sky_px_max 7.18e+02  slab_Y_p99 6.47e-04  slab_Y_max 5.00e-01  slab_trans_p99 1.10e-04  slab_trans_max 1.24e-01  h_err_p99 3.50e-06  h_err_max 6.63e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.50e-02  img_p999 6.53e-02  img_max 1.15e+01  img_frac_gt1 3.42e-05
+  fp64 resc300    eps 0.01        793.3 ms  steps     263  outcome 8.44e-07  sky_px_p99 7.23e-05  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.80e-02  img_p999 6.94e-02  img_max 1.64e-01  img_frac_gt1 0.00e+00
+  fp64 resc100    eps 0.01        762.8 ms  steps     250  outcome 8.44e-07  sky_px_p99 5.89e-03  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.89e-02  img_p999 7.19e-02  img_max 6.37e-01  img_frac_gt1 0.00e+00
+  fp64 stops      eps 0.01        736.9 ms  steps     238  outcome 8.44e-07  sky_px_p99 1.31e-06  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.80e-02  img_p999 6.94e-02  img_max 1.64e-01  img_frac_gt1 0.00e+00
+  fp32 stops      eps 0.01        309.5 ms  steps     238  outcome 9.65e-07  sky_px_p99 1.59e-02  sky_px_max 8.61e+02  slab_Y_p99 2.62e-03  slab_Y_max 6.76e-01  slab_trans_p99 1.59e-04  slab_trans_max 4.41e-01  h_err_p99 2.02e-06  h_err_max 3.92e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.86e-02  img_p999 7.06e-02  img_max 1.43e+01  img_frac_gt1 2.75e-05
+  fp64 midpoint   eps 0.01        809.2 ms  steps     278  outcome 8.44e-07  sky_px_p99 1.31e-06  sky_px_max 2.57e-01  slab_Y_p99 2.62e-03  slab_Y_max 1.50e-02  slab_trans_p99 1.59e-04  slab_trans_max 9.72e-04  h_err_p99 1.00e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 5.80e-02  img_p999 6.95e-02  img_max 1.64e-01  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.01        345.0 ms  steps     278  outcome 9.65e-07  sky_px_p99 1.59e-02  sky_px_max 8.61e+02  slab_Y_p99 2.62e-03  slab_Y_max 6.76e-01  slab_trans_p99 1.59e-04  slab_trans_max 4.41e-01  h_err_p99 2.02e-06  h_err_max 3.92e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.87e-02  img_p999 7.06e-02  img_max 1.43e+01  img_frac_gt1 2.75e-05
+  fp32 new eps.01 eps 0.01        293.9 ms  steps     223  outcome 9.65e-07  sky_px_p99 1.59e-02  sky_px_max 8.61e+02  slab_Y_p99 2.62e-03  slab_Y_max 6.76e-01  slab_trans_p99 1.59e-04  slab_trans_max 4.41e-01  h_err_p99 2.02e-06  h_err_max 3.92e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.86e-02  img_p999 7.05e-02  img_max 1.43e+01  img_frac_gt1 2.75e-05
+  fp32 new eps.02 eps 0.02        151.5 ms  steps     112  outcome 3.74e-06  sky_px_p99 1.13e-02  sky_px_max 4.73e+02  slab_Y_p99 1.05e-02  slab_Y_max 7.22e-01  slab_trans_p99 2.06e-04  slab_trans_max 3.45e-01  h_err_p99 1.25e-06  h_err_max 3.30e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.34e-01  img_p999 2.80e-01  img_max 6.94e+00  img_frac_gt1 1.88e-05
+  fp32 new eps.03 eps 0.03        104.7 ms  steps      75  outcome 6.51e-06  sky_px_p99 9.01e-03  sky_px_max 4.81e+02  slab_Y_p99 2.35e-02  slab_Y_max 5.59e-01  slab_trans_p99 4.44e-04  slab_trans_max 3.34e-01  h_err_p99 9.63e-07  h_err_max 3.14e-05  h_err_frac_gt1e4 0.00e+00  img_p99 4.67e-01  img_p999 5.33e-01  img_max 6.61e+00  img_frac_gt1 4.39e-05
+== film2400: camera r = 1.328 M, 3840x2160 rays; reference fp64 eps 0.000625 r_escape 10000: 46.1 s, mean steps 23131, outcomes 1: 0.0159, 3: 0.1882, 6: 0.7958 (46 s)
+  launch classification (H at launch, 2 rays: 1.4e-13, 1.4e-13); P = E (r+^2 + a^2) - a L_z of the photon:
+    P > 0:   7808913 rays; outcomes 1: 132278, 3: 1561042, 6: 6115593
+    P < 0:    485487 rays; outcomes 1: 0, 3: 0, 6: 485487
+    P = 0:         0 rays; outcomes 1: 0, 3: 0, 6: 0
+    rule 'P < 0 => BEYOND': holds on 100.000000% of the P < 0 rays (0 exceptions); stopping them at launch skips 8.1% of the steps of the frame
+    BEYOND rays with P > 0 (enter our exterior, then fall to its past horizon): 6115593, 87.4% of the steps
+  fp64 eps.02     eps 0.02       1473.6 ms  steps     720  outcome 1.17e-05  sky_px_p99 4.55e-02  sky_px_max 3.34e+01  slab_Y_p99 3.34e-02  slab_Y_max 4.45e-01  slab_trans_p99 3.93e-04  slab_trans_max 1.61e-01  h_err_p99 3.66e-07  h_err_max 3.67e-07  h_err_frac_gt1e4 0.00e+00  img_p99 2.28e-01  img_p999 3.16e+00  img_max 1.33e+02  img_frac_gt1 4.27e-03
+  fp64 eps.01     eps 0.01       2910.7 ms  steps    1443  outcome 2.65e-06  sky_px_p99 2.85e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.58e-02  img_p999 1.21e-01  img_max 6.88e+00  img_frac_gt1 4.34e-06
+  fp64 eps.005    eps 0.005      5783.6 ms  steps    2889  outcome 6.03e-07  sky_px_p99 1.78e-04  sky_px_max 1.30e-01  slab_Y_p99 5.34e-04  slab_Y_max 2.16e-03  slab_trans_p99 1.11e-04  slab_trans_max 8.24e-04  h_err_p99 1.51e-09  h_err_max 1.51e-09  h_err_frac_gt1e4 0.00e+00  img_p99 8.27e-03  img_p999 3.19e-02  img_max 4.37e-01  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025    11537.6 ms  steps    5781  outcome 0.00e+00  sky_px_p99 1.11e-05  sky_px_max 8.11e-03  slab_Y_p99 1.64e-04  slab_Y_max 1.16e-03  slab_trans_p99 6.10e-05  slab_trans_max 1.08e-04  h_err_p99 9.54e-11  h_err_max 9.58e-11  h_err_frac_gt1e4 0.00e+00  img_p99 2.81e-03  img_p999 8.58e-03  img_max 2.74e-02  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125   23037.3 ms  steps   11564  outcome 0.00e+00  sky_px_p99 6.54e-07  sky_px_max 4.56e-04  slab_Y_p99 5.40e-05  slab_Y_max 6.38e-04  slab_trans_p99 2.99e-05  slab_trans_max 5.69e-05  h_err_p99 6.32e-12  h_err_max 6.37e-12  h_err_frac_gt1e4 0.00e+00  img_p99 8.39e-04  img_p999 2.29e-03  img_max 6.91e-03  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01       2900.7 ms  steps    1440  outcome 2.65e-06  sky_px_p99 2.85e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.58e-02  img_p999 1.21e-01  img_max 6.88e+00  img_frac_gt1 4.34e-06
+  fp32 default    eps 0.01       1413.0 ms  steps    1440  outcome 4.94e-06  sky_px_p99 2.18e+00  sky_px_max 5.18e+02  slab_Y_p99 2.13e-03  slab_Y_max 2.93e+01  slab_trans_p99 1.69e-04  slab_trans_max 8.04e-01  h_err_p99 1.49e-05  h_err_max 9.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.36e-01  img_p999 1.52e+00  img_max 1.81e+02  img_frac_gt1 1.37e-03
+  fp32 eps.02     eps 0.02        708.1 ms  steps     718  outcome 1.43e-05  sky_px_p99 1.60e+00  sky_px_max 3.94e+02  slab_Y_p99 3.40e-02  slab_Y_max 6.00e+01  slab_trans_p99 4.13e-04  slab_trans_max 9.74e-01  h_err_p99 1.07e-05  h_err_max 5.99e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.62e-01  img_p999 3.76e+00  img_max 1.50e+02  img_frac_gt1 5.39e-03
+  fp32 eps.005    eps 0.005      2825.0 ms  steps    2882  outcome 5.18e-06  sky_px_p99 3.33e+00  sky_px_max 1.64e+03  slab_Y_p99 1.29e-03  slab_Y_max 1.40e+02  slab_trans_p99 1.15e-04  slab_trans_max 8.45e-01  h_err_p99 2.21e-05  h_err_max 1.18e-04  h_err_frac_gt1e4 1.18e-06  img_p99 1.62e-01  img_p999 2.01e+00  img_max 1.80e+02  img_frac_gt1 1.75e-03
+  fp64 resc300    eps 0.01       2900.0 ms  steps    1438  outcome 2.65e-06  sky_px_p99 2.85e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.57e-02  img_p999 1.21e-01  img_max 6.88e+00  img_frac_gt1 4.34e-06
+  fp64 resc100    eps 0.01       2896.6 ms  steps    1436  outcome 2.65e-06  sky_px_p99 2.69e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.57e-02  img_p999 1.21e-01  img_max 6.86e+00  img_frac_gt1 4.34e-06
+  fp64 stops      eps 0.01        827.1 ms  steps     327  outcome 2.65e-06  sky_px_p99 2.85e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.58e-02  img_p999 1.21e-01  img_max 6.88e+00  img_frac_gt1 4.34e-06
+  fp32 stops      eps 0.01        370.5 ms  steps     327  outcome 4.94e-06  sky_px_p99 2.18e+00  sky_px_max 5.18e+02  slab_Y_p99 2.13e-03  slab_Y_max 2.93e+01  slab_trans_p99 1.69e-04  slab_trans_max 8.04e-01  h_err_p99 1.49e-05  h_err_max 9.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.36e-01  img_p999 1.52e+00  img_max 1.81e+02  img_frac_gt1 1.37e-03
+  fp64 midpoint   eps 0.01       2895.2 ms  steps    1440  outcome 2.65e-06  sky_px_p99 2.85e-03  sky_px_max 2.08e+00  slab_Y_p99 1.85e-03  slab_Y_max 3.23e-02  slab_trans_p99 1.67e-04  slab_trans_max 1.16e-02  h_err_p99 2.37e-08  h_err_max 2.38e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.58e-02  img_p999 1.21e-01  img_max 6.88e+00  img_frac_gt1 4.34e-06
+  fp32 midpoint   eps 0.01       1414.3 ms  steps    1440  outcome 4.94e-06  sky_px_p99 2.18e+00  sky_px_max 5.18e+02  slab_Y_p99 2.13e-03  slab_Y_max 2.93e+01  slab_trans_p99 1.69e-04  slab_trans_max 8.04e-01  h_err_p99 1.49e-05  h_err_max 9.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.36e-01  img_p999 1.52e+00  img_max 1.81e+02  img_frac_gt1 1.37e-03
+  fp32 new eps.01 eps 0.01        366.8 ms  steps     325  outcome 4.94e-06  sky_px_p99 2.18e+00  sky_px_max 5.18e+02  slab_Y_p99 2.13e-03  slab_Y_max 2.93e+01  slab_trans_p99 1.69e-04  slab_trans_max 8.04e-01  h_err_p99 1.49e-05  h_err_max 9.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.36e-01  img_p999 1.52e+00  img_max 1.81e+02  img_frac_gt1 1.37e-03
+  fp32 new eps.02 eps 0.02        187.0 ms  steps     163  outcome 1.43e-05  sky_px_p99 1.60e+00  sky_px_max 3.94e+02  slab_Y_p99 3.40e-02  slab_Y_max 6.00e+01  slab_trans_p99 4.13e-04  slab_trans_max 9.74e-01  h_err_p99 1.07e-05  h_err_max 5.99e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.62e-01  img_p999 3.76e+00  img_max 1.50e+02  img_frac_gt1 5.39e-03
+  fp32 new eps.03 eps 0.03        125.9 ms  steps     109  outcome 2.70e-05  sky_px_p99 1.45e+00  sky_px_max 5.61e+02  slab_Y_p99 7.89e-02  slab_Y_max 4.69e+00  slab_trans_p99 9.20e-04  slab_trans_max 6.40e-01  h_err_p99 9.31e-06  h_err_max 5.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 6.23e-01  img_p999 6.94e+00  img_max 1.64e+02  img_frac_gt1 8.00e-03
+== film2600: camera r = 0.771 M, 3840x2160 rays; reference fp64 eps 0.000625 r_escape 10000: 53.5 s, mean steps 27831, outcomes 3: 0.0631, 6: 0.9369 (54 s)
+  launch classification (H at launch, 2 rays: 2.6e-13, 2.6e-13); P = E (r+^2 + a^2) - a L_z of the photon:
+    P > 0:   4126526 rays; outcomes 3: 523427, 6: 3603099
+    P < 0:   4167874 rays; outcomes 3: 0, 6: 4167874
+    P = 0:         0 rays; outcomes 3: 0, 6: 0
+    rule 'P < 0 => BEYOND': holds on 100.000000% of the P < 0 rays (0 exceptions); stopping them at launch skips 54.4% of the steps of the frame
+    BEYOND rays with P > 0 (enter our exterior, then fall to its past horizon): 3603099, 44.8% of the steps
+  fp64 eps.02     eps 0.02       1692.8 ms  steps     867  outcome 8.32e-06  slab_Y_p99 9.49e-03  slab_Y_max 1.62e-02  slab_trans_p99 2.02e-04  slab_trans_max 3.35e-03  h_err_p99 1.16e-06  h_err_max 1.21e-06  h_err_frac_gt1e4 0.00e+00  img_p99 7.35e-02  img_p999 1.82e-01  img_max 2.44e-01  img_frac_gt1 0.00e+00
+  fp64 eps.01     eps 0.01       3368.5 ms  steps    1737  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp64 eps.005    eps 0.005      6710.8 ms  steps    3476  outcome 1.09e-06  slab_Y_p99 9.39e-04  slab_Y_max 2.39e-03  slab_trans_p99 6.86e-05  slab_trans_max 2.03e-04  h_err_p99 4.83e-09  h_err_max 5.04e-09  h_err_frac_gt1e4 0.00e+00  img_p99 7.70e-03  img_p999 1.74e-02  img_max 3.14e-02  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025    13404.4 ms  steps    6956  outcome 6.03e-07  slab_Y_p99 3.40e-04  slab_Y_max 1.12e-03  slab_trans_p99 3.33e-05  slab_trans_max 7.61e-05  h_err_p99 3.06e-10  h_err_max 3.19e-10  h_err_frac_gt1e4 0.00e+00  img_p99 2.78e-03  img_p999 5.75e-03  img_max 1.22e-02  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125   26779.7 ms  steps   13914  outcome 0.00e+00  slab_Y_p99 1.22e-04  slab_Y_max 4.58e-04  slab_trans_p99 1.51e-05  slab_trans_max 3.71e-05  h_err_p99 1.99e-11  h_err_max 2.08e-11  h_err_frac_gt1e4 0.00e+00  img_p99 8.85e-04  img_p999 1.82e-03  img_max 4.48e-03  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01       3366.1 ms  steps    1737  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp32 default    eps 0.01       1657.8 ms  steps    1737  outcome 2.41e-06  slab_Y_p99 2.84e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.24e-04  slab_trans_max 1.31e-03  h_err_p99 5.99e-06  h_err_max 1.77e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.25e-02  img_p999 5.39e-02  img_max 7.48e-02  img_frac_gt1 0.00e+00
+  fp32 eps.02     eps 0.02        829.0 ms  steps     867  outcome 8.20e-06  slab_Y_p99 9.50e-03  slab_Y_max 1.62e-02  slab_trans_p99 2.01e-04  slab_trans_max 3.65e-03  h_err_p99 4.48e-06  h_err_max 1.17e-05  h_err_frac_gt1e4 0.00e+00  img_p99 7.37e-02  img_p999 1.82e-01  img_max 2.44e-01  img_frac_gt1 0.00e+00
+  fp32 eps.005    eps 0.005      3313.0 ms  steps    3476  outcome 1.45e-06  slab_Y_p99 9.48e-04  slab_Y_max 2.37e-03  slab_trans_p99 7.05e-05  slab_trans_max 1.05e-03  h_err_p99 9.34e-06  h_err_max 2.40e-05  h_err_frac_gt1e4 0.00e+00  img_p99 8.10e-03  img_p999 1.76e-02  img_max 3.17e-02  img_frac_gt1 0.00e+00
+  fp64 resc300    eps 0.01       3369.0 ms  steps    1737  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp64 resc100    eps 0.01       3369.9 ms  steps    1737  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp64 stops      eps 0.01        472.0 ms  steps     193  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp32 stops      eps 0.01        212.3 ms  steps     193  outcome 2.41e-06  slab_Y_p99 2.84e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.24e-04  slab_trans_max 1.31e-03  h_err_p99 5.99e-06  h_err_max 1.77e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.25e-02  img_p999 5.39e-02  img_max 7.48e-02  img_frac_gt1 0.00e+00
+  fp64 midpoint   eps 0.01       3369.2 ms  steps    1737  outcome 2.17e-06  slab_Y_p99 2.83e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.25e-04  slab_trans_max 8.27e-04  h_err_p99 7.57e-08  h_err_max 7.90e-08  h_err_frac_gt1e4 0.00e+00  img_p99 2.23e-02  img_p999 5.38e-02  img_max 7.47e-02  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.01       1661.7 ms  steps    1737  outcome 2.41e-06  slab_Y_p99 2.84e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.24e-04  slab_trans_max 1.31e-03  h_err_p99 5.99e-06  h_err_max 1.77e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.25e-02  img_p999 5.39e-02  img_max 7.48e-02  img_frac_gt1 0.00e+00
+  fp32 new eps.01 eps 0.01        212.6 ms  steps     193  outcome 2.41e-06  slab_Y_p99 2.84e-03  slab_Y_max 5.76e-03  slab_trans_p99 1.24e-04  slab_trans_max 1.31e-03  h_err_p99 5.99e-06  h_err_max 1.77e-05  h_err_frac_gt1e4 0.00e+00  img_p99 2.25e-02  img_p999 5.39e-02  img_max 7.48e-02  img_frac_gt1 0.00e+00
+  fp32 new eps.02 eps 0.02        107.4 ms  steps      96  outcome 8.20e-06  slab_Y_p99 9.50e-03  slab_Y_max 1.62e-02  slab_trans_p99 2.01e-04  slab_trans_max 3.65e-03  h_err_p99 4.48e-06  h_err_max 1.17e-05  h_err_frac_gt1e4 0.00e+00  img_p99 7.37e-02  img_p999 1.82e-01  img_max 2.44e-01  img_frac_gt1 0.00e+00
+  fp32 new eps.03 eps 0.03         72.6 ms  steps      64  outcome 1.70e-05  slab_Y_p99 2.01e-02  slab_Y_max 3.28e-02  slab_trans_p99 4.55e-04  slab_trans_max 7.89e-03  h_err_p99 7.09e-06  h_err_max 1.44e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.54e-01  img_p999 3.88e-01  img_max 5.08e-01  img_frac_gt1 0.00e+00
+== film300t: camera r = 7.801 M, 3840x2160 rays; reference fp64 eps 0.000625 r_escape 10000: 12.5 s, mean steps 5234, outcomes 1: 0.1280, 2: 0.1084, 3: 0.7636 (13 s)
+  fp64 eps.02     eps 0.02        427.7 ms  steps     164  outcome 4.34e-06  sky_px_p99 2.92e-05  sky_px_max 3.85e+00  slab_Y_p99 1.76e-03  slab_Y_max 1.36e-01  slab_trans_p99 1.98e-04  slab_trans_max 6.26e-03  h_err_p99 1.70e-08  h_err_max 7.62e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.12e-02  img_p999 1.77e-01  img_max 1.13e+00  img_frac_gt1 2.41e-06
+  fp64 eps.01     eps 0.01        820.4 ms  steps     328  outcome 8.44e-07  sky_px_p99 1.97e-06  sky_px_max 2.57e-01  slab_Y_p99 6.12e-04  slab_Y_max 2.17e-02  slab_trans_p99 1.90e-04  slab_trans_max 1.65e-03  h_err_p99 1.03e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.12e-02  img_p999 3.67e-02  img_max 1.85e-01  img_frac_gt1 0.00e+00
+  fp64 eps.005    eps 0.005      1595.2 ms  steps     655  outcome 3.62e-07  sky_px_p99 1.29e-07  sky_px_max 1.65e-02  slab_Y_p99 2.78e-04  slab_Y_max 1.28e-02  slab_trans_p99 1.63e-04  slab_trans_max 3.15e-04  h_err_p99 6.31e-11  h_err_max 3.11e-10  h_err_frac_gt1e4 0.00e+00  img_p99 1.39e-02  img_p999 1.54e-02  img_max 1.08e-01  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025     3161.0 ms  steps    1309  outcome 2.41e-07  sky_px_p99 8.30e-09  sky_px_max 1.04e-03  slab_Y_p99 1.35e-04  slab_Y_max 8.05e-03  slab_trans_p99 1.13e-04  slab_trans_max 1.75e-04  h_err_p99 3.91e-12  h_err_max 1.97e-11  h_err_frac_gt1e4 0.00e+00  img_p99 5.97e-03  img_p999 7.16e-03  img_max 5.90e-02  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125    6280.1 ms  steps    2617  outcome 0.00e+00  sky_px_p99 5.44e-10  sky_px_max 5.67e-05  slab_Y_p99 5.81e-05  slab_Y_max 3.59e-03  slab_trans_p99 6.04e-05  slab_trans_max 1.14e-04  h_err_p99 2.44e-13  h_err_max 1.38e-12  h_err_frac_gt1e4 0.00e+00  img_p99 2.41e-03  img_p999 2.70e-03  img_max 2.29e-02  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01        757.6 ms  steps     298  outcome 8.44e-07  sky_px_p99 1.98e-06  sky_px_max 2.57e-01  slab_Y_p99 6.12e-04  slab_Y_max 2.17e-02  slab_trans_p99 1.90e-04  slab_trans_max 1.65e-03  h_err_p99 1.03e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.12e-02  img_p999 3.67e-02  img_max 1.85e-01  img_frac_gt1 0.00e+00
+  fp32 default    eps 0.01        338.7 ms  steps     298  outcome 8.44e-07  sky_px_p99 1.94e-02  sky_px_max 8.61e+02  slab_Y_p99 6.15e-04  slab_Y_max 1.24e+00  slab_trans_p99 1.90e-04  slab_trans_max 8.34e-01  h_err_p99 2.05e-06  h_err_max 4.16e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.20e-02  img_p999 7.34e-02  img_max 1.20e+01  img_frac_gt1 3.95e-05
+  fp32 eps.02     eps 0.02        174.6 ms  steps     149  outcome 4.46e-06  sky_px_p99 1.40e-02  sky_px_max 4.73e+02  slab_Y_p99 1.77e-03  slab_Y_max 4.84e-01  slab_trans_p99 1.98e-04  slab_trans_max 1.34e-01  h_err_p99 1.27e-06  h_err_max 3.30e-05  h_err_frac_gt1e4 0.00e+00  img_p99 8.13e-02  img_p999 1.88e-01  img_max 7.98e+00  img_frac_gt1 3.23e-05
+  fp32 eps.005    eps 0.005       664.5 ms  steps     596  outcome 9.65e-07  sky_px_p99 2.91e-02  sky_px_max 7.18e+02  slab_Y_p99 2.83e-04  slab_Y_max 8.37e+00  slab_trans_p99 1.64e-04  slab_trans_max 1.42e-01  h_err_p99 3.55e-06  h_err_max 6.63e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.45e-02  img_p999 1.05e-01  img_max 5.29e+01  img_frac_gt1 4.87e-05
+  fp64 resc300    eps 0.01        723.4 ms  steps     282  outcome 8.44e-07  sky_px_p99 7.24e-05  sky_px_max 2.57e-01  slab_Y_p99 6.12e-04  slab_Y_max 2.17e-02  slab_trans_p99 1.90e-04  slab_trans_max 1.65e-03  h_err_p99 1.03e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.12e-02  img_p999 3.67e-02  img_max 1.85e-01  img_frac_gt1 0.00e+00
+  fp64 resc100    eps 0.01        693.0 ms  steps     268  outcome 8.44e-07  sky_px_p99 5.89e-03  sky_px_max 2.57e-01  slab_Y_p99 6.12e-04  slab_Y_max 2.17e-02  slab_trans_p99 1.90e-04  slab_trans_max 1.65e-03  h_err_p99 1.03e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.20e-02  img_p999 9.10e-02  img_max 6.44e-01  img_frac_gt1 0.00e+00
+  fp64 stops      eps 0.01        666.6 ms  steps     254  outcome 8.44e-07  sky_px_p99 1.98e-06  sky_px_max 2.57e-01  slab_Y_p99 6.12e-04  slab_Y_max 2.17e-02  slab_trans_p99 1.90e-04  slab_trans_max 1.65e-03  h_err_p99 1.03e-09  h_err_max 4.90e-09  h_err_frac_gt1e4 0.00e+00  img_p99 3.12e-02  img_p999 3.67e-02  img_max 1.85e-01  img_frac_gt1 0.00e+00
+  fp32 stops      eps 0.01        294.6 ms  steps     254  outcome 8.44e-07  sky_px_p99 1.94e-02  sky_px_max 8.61e+02  slab_Y_p99 6.15e-04  slab_Y_max 1.24e+00  slab_trans_p99 1.90e-04  slab_trans_max 8.34e-01  h_err_p99 2.05e-06  h_err_max 4.16e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.20e-02  img_p999 7.34e-02  img_max 1.20e+01  img_frac_gt1 3.95e-05
+  fp64 midpoint   eps 0.005      1426.8 ms  steps     596  outcome 3.62e-07  sky_px_p99 5.65e-07  sky_px_max 1.65e-02  slab_Y_p99 2.78e-04  slab_Y_max 1.28e-02  slab_trans_p99 1.63e-04  slab_trans_max 3.15e-04  h_err_p99 6.31e-11  h_err_max 3.11e-10  h_err_frac_gt1e4 0.00e+00  img_p99 1.39e-02  img_p999 1.54e-02  img_max 1.08e-01  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.005       652.2 ms  steps     596  outcome 9.65e-07  sky_px_p99 2.91e-02  sky_px_max 7.18e+02  slab_Y_p99 2.83e-04  slab_Y_max 8.37e+00  slab_trans_p99 1.64e-04  slab_trans_max 1.42e-01  h_err_p99 3.55e-06  h_err_max 6.63e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.45e-02  img_p999 1.05e-01  img_max 5.29e+01  img_frac_gt1 4.87e-05
+  fp32 new eps.01 eps 0.01        279.1 ms  steps     238  outcome 8.44e-07  sky_px_p99 1.94e-02  sky_px_max 8.61e+02  slab_Y_p99 6.15e-04  slab_Y_max 1.24e+00  slab_trans_p99 1.90e-04  slab_trans_max 8.34e-01  h_err_p99 2.05e-06  h_err_max 4.16e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.20e-02  img_p999 7.23e-02  img_max 1.20e+01  img_frac_gt1 3.95e-05
+  fp32 new eps.02 eps 0.02        144.8 ms  steps     119  outcome 4.46e-06  sky_px_p99 1.40e-02  sky_px_max 4.73e+02  slab_Y_p99 1.77e-03  slab_Y_max 4.84e-01  slab_trans_p99 1.98e-04  slab_trans_max 1.34e-01  h_err_p99 1.27e-06  h_err_max 3.30e-05  h_err_frac_gt1e4 0.00e+00  img_p99 8.13e-02  img_p999 1.88e-01  img_max 7.99e+00  img_frac_gt1 3.23e-05
+  fp32 new eps.03 eps 0.03         99.8 ms  steps      80  outcome 1.41e-05  sky_px_p99 1.12e-02  sky_px_max 4.81e+02  slab_Y_p99 4.18e-03  slab_Y_max 9.52e-01  slab_trans_p99 5.13e-04  slab_trans_max 2.45e-01  h_err_p99 9.81e-07  h_err_max 3.14e-05  h_err_frac_gt1e4 0.00e+00  img_p99 1.52e-01  img_p999 4.04e-01  img_max 2.47e+01  img_frac_gt1 1.44e-04
+== film2400t: camera r = 1.328 M, 3840x2160 rays; reference fp64 eps 0.000625 r_escape 10000: 47.1 s, mean steps 23634, outcomes 1: 0.0252, 3: 0.1678, 6: 0.8070 (47 s)
+  launch classification (H at launch, 2 rays: 1.4e-13, 1.4e-13); P = E (r+^2 + a^2) - a L_z of the photon:
+    P > 0:   7808913 rays; outcomes 1: 209346, 3: 1391685, 6: 6207882
+    P < 0:    485487 rays; outcomes 1: 0, 3: 0, 6: 485487
+    P = 0:         0 rays; outcomes 1: 0, 3: 0, 6: 0
+    rule 'P < 0 => BEYOND': holds on 100.000000% of the P < 0 rays (0 exceptions); stopping them at launch skips 8.0% of the steps of the frame
+    BEYOND rays with P > 0 (enter our exterior, then fall to its past horizon): 6207882, 86.9% of the steps
+  fp64 eps.02     eps 0.02       1505.7 ms  steps     736  outcome 2.74e-05  sky_px_p99 4.07e-02  sky_px_max 3.34e+01  slab_Y_p99 6.53e-02  slab_Y_max 8.90e-01  slab_trans_p99 1.13e-03  slab_trans_max 5.37e-02  h_err_p99 3.74e-07  h_err_max 3.85e-07  h_err_frac_gt1e4 0.00e+00  img_p99 3.59e-01  img_p999 4.06e+00  img_max 1.32e+02  img_frac_gt1 4.61e-03
+  fp64 eps.01     eps 0.01       2977.0 ms  steps    1475  outcome 2.77e-06  sky_px_p99 2.55e-03  sky_px_max 2.08e+00  slab_Y_p99 1.93e-02  slab_Y_max 1.28e-01  slab_trans_p99 1.88e-04  slab_trans_max 5.25e-03  h_err_p99 2.42e-08  h_err_max 2.49e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.30e-02  img_p999 1.32e+00  img_max 6.80e+00  img_frac_gt1 1.61e-03
+  fp64 eps.005    eps 0.005      5917.4 ms  steps    2952  outcome 6.03e-07  sky_px_p99 1.60e-04  sky_px_max 1.30e-01  slab_Y_p99 7.53e-04  slab_Y_max 8.25e-03  slab_trans_p99 1.43e-04  slab_trans_max 4.43e-04  h_err_p99 1.54e-09  h_err_max 1.58e-09  h_err_frac_gt1e4 0.00e+00  img_p99 9.66e-03  img_p999 4.64e-02  img_max 4.32e-01  img_frac_gt1 0.00e+00
+  fp64 eps.0025   eps 0.0025    11808.5 ms  steps    5907  outcome 2.41e-07  sky_px_p99 9.94e-06  sky_px_max 8.11e-03  slab_Y_p99 2.17e-04  slab_Y_max 2.13e-03  slab_trans_p99 9.13e-05  slab_trans_max 1.65e-04  h_err_p99 9.74e-11  h_err_max 1.00e-10  h_err_frac_gt1e4 0.00e+00  img_p99 3.64e-03  img_p999 1.26e-02  img_max 4.00e-02  img_frac_gt1 0.00e+00
+  fp64 eps.00125  eps 0.00125   23559.7 ms  steps   11816  outcome 0.00e+00  sky_px_p99 5.83e-07  sky_px_max 4.56e-04  slab_Y_p99 7.90e-05  slab_Y_max 1.30e-03  slab_trans_p99 4.74e-05  slab_trans_max 1.16e-04  h_err_p99 6.54e-12  h_err_max 6.82e-12  h_err_frac_gt1e4 0.00e+00  img_p99 1.34e-03  img_p999 3.23e-03  img_max 1.51e-02  img_frac_gt1 0.00e+00
+  fp64 default    eps 0.01       2961.4 ms  steps    1469  outcome 2.77e-06  sky_px_p99 2.55e-03  sky_px_max 2.08e+00  slab_Y_p99 1.93e-02  slab_Y_max 1.28e-01  slab_trans_p99 1.88e-04  slab_trans_max 5.25e-03  h_err_p99 2.42e-08  h_err_max 2.49e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.30e-02  img_p999 1.32e+00  img_max 6.80e+00  img_frac_gt1 1.61e-03
+  fp32 default    eps 0.01       1435.0 ms  steps    1469  outcome 5.55e-06  sky_px_p99 1.68e+00  sky_px_max 5.18e+02  slab_Y_p99 2.03e-02  slab_Y_max 1.00e+01  slab_trans_p99 1.90e-04  slab_trans_max 7.17e-01  h_err_p99 1.53e-05  h_err_max 9.69e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.26e-01  img_p999 2.61e+00  img_max 1.90e+02  img_frac_gt1 3.46e-03
+  fp32 eps.02     eps 0.02        718.9 ms  steps     733  outcome 2.94e-05  sky_px_p99 1.26e+00  sky_px_max 3.94e+02  slab_Y_p99 6.63e-02  slab_Y_max 2.57e+02  slab_trans_p99 1.16e-03  slab_trans_max 9.55e-01  h_err_p99 1.10e-05  h_err_max 5.99e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.78e-01  img_p999 5.01e+00  img_max 1.77e+02  img_frac_gt1 6.27e-03
+  fp32 eps.005    eps 0.005      2864.7 ms  steps    2940  outcome 6.51e-06  sky_px_p99 2.53e+00  sky_px_max 1.64e+03  slab_Y_p99 1.43e-03  slab_Y_max 3.74e+02  slab_trans_p99 1.46e-04  slab_trans_max 9.96e-01  h_err_p99 2.28e-05  h_err_max 1.18e-04  h_err_frac_gt1e4 1.25e-06  img_p99 2.71e-01  img_p999 2.77e+00  img_max 1.84e+02  img_frac_gt1 2.84e-03
+  fp64 resc300    eps 0.01       2955.5 ms  steps    1466  outcome 2.77e-06  sky_px_p99 2.55e-03  sky_px_max 2.08e+00  slab_Y_p99 1.93e-02  slab_Y_max 1.28e-01  slab_trans_p99 1.88e-04  slab_trans_max 5.25e-03  h_err_p99 2.42e-08  h_err_max 2.49e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.30e-02  img_p999 1.32e+00  img_max 6.80e+00  img_frac_gt1 1.61e-03
+  fp64 resc100    eps 0.01       2947.3 ms  steps    1463  outcome 2.77e-06  sky_px_p99 2.38e-03  sky_px_max 2.08e+00  slab_Y_p99 1.93e-02  slab_Y_max 1.28e-01  slab_trans_p99 1.88e-04  slab_trans_max 5.25e-03  h_err_p99 2.42e-08  h_err_max 2.49e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.53e-02  img_p999 1.32e+00  img_max 6.78e+00  img_frac_gt1 1.61e-03
+  fp64 stops      eps 0.01        838.0 ms  steps     343  outcome 2.77e-06  sky_px_p99 2.55e-03  sky_px_max 2.08e+00  slab_Y_p99 1.93e-02  slab_Y_max 1.28e-01  slab_trans_p99 1.88e-04  slab_trans_max 5.25e-03  h_err_p99 2.42e-08  h_err_max 2.49e-08  h_err_frac_gt1e4 0.00e+00  img_p99 8.30e-02  img_p999 1.32e+00  img_max 6.80e+00  img_frac_gt1 1.61e-03
+  fp32 stops      eps 0.01        378.3 ms  steps     343  outcome 5.55e-06  sky_px_p99 1.68e+00  sky_px_max 5.18e+02  slab_Y_p99 2.03e-02  slab_Y_max 1.00e+01  slab_trans_p99 1.90e-04  slab_trans_max 7.17e-01  h_err_p99 1.53e-05  h_err_max 9.69e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.26e-01  img_p999 2.61e+00  img_max 1.90e+02  img_frac_gt1 3.46e-03
+  fp64 midpoint   eps 0.005      5863.7 ms  steps    2940  outcome 6.03e-07  sky_px_p99 1.60e-04  sky_px_max 1.30e-01  slab_Y_p99 7.53e-04  slab_Y_max 8.25e-03  slab_trans_p99 1.43e-04  slab_trans_max 4.43e-04  h_err_p99 1.54e-09  h_err_max 1.58e-09  h_err_frac_gt1e4 0.00e+00  img_p99 9.66e-03  img_p999 4.64e-02  img_max 4.32e-01  img_frac_gt1 0.00e+00
+  fp32 midpoint   eps 0.005      2867.2 ms  steps    2940  outcome 6.51e-06  sky_px_p99 2.53e+00  sky_px_max 1.64e+03  slab_Y_p99 1.43e-03  slab_Y_max 3.74e+02  slab_trans_p99 1.46e-04  slab_trans_max 9.96e-01  h_err_p99 2.28e-05  h_err_max 1.18e-04  h_err_frac_gt1e4 1.25e-06  img_p99 2.71e-01  img_p999 2.77e+00  img_max 1.84e+02  img_frac_gt1 2.84e-03
+  fp32 new eps.01 eps 0.01        374.0 ms  steps     340  outcome 5.55e-06  sky_px_p99 1.68e+00  sky_px_max 5.18e+02  slab_Y_p99 2.03e-02  slab_Y_max 1.00e+01  slab_trans_p99 1.90e-04  slab_trans_max 7.17e-01  h_err_p99 1.53e-05  h_err_max 9.69e-05  h_err_frac_gt1e4 0.00e+00  img_p99 3.26e-01  img_p999 2.61e+00  img_max 1.90e+02  img_frac_gt1 3.46e-03
+  fp32 new eps.02 eps 0.02        190.4 ms  steps     170  outcome 2.94e-05  sky_px_p99 1.26e+00  sky_px_max 3.94e+02  slab_Y_p99 6.63e-02  slab_Y_max 2.57e+02  slab_trans_p99 1.16e-03  slab_trans_max 9.55e-01  h_err_p99 1.10e-05  h_err_max 5.99e-05  h_err_frac_gt1e4 0.00e+00  img_p99 5.78e-01  img_p999 5.01e+00  img_max 1.77e+02  img_frac_gt1 6.27e-03
+  fp32 new eps.03 eps 0.03        128.9 ms  steps     113  outcome 6.75e-05  sky_px_p99 1.14e+00  sky_px_max 5.61e+02  slab_Y_p99 1.20e-01  slab_Y_max 5.19e+00  slab_trans_p99 3.85e-03  slab_trans_max 6.51e-01  h_err_p99 9.57e-06  h_err_max 5.29e-05  h_err_frac_gt1e4 0.00e+00  img_p99 8.39e-01  img_p999 7.78e+00  img_max 1.77e+02  img_frac_gt1 8.99e-03
+wrote <repo>/out/accuracy_presentation/accuracy_midway3-0277_20261205_183234.csv
+##### done

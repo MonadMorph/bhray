@@ -1,0 +1,13 @@
+1920x1080, spin 0.9, camera r = 30.0, incl = 80.0 deg, disk on, eps 0.01
+GPU Tesla V100-PCIE-16GB (80 SMs), fp64
+  naive          182.8 ms   11.342 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  tiled          157.7 ms   13.151 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  persistent     186.6 ms   11.113 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  wavefront      189.9 ms   10.917 Mrays/s  (status agrees with first kernel on 100.0000% of pixels)
+  escaped     3.8%
+  horizon     9.1%
+  disk       87.1%
+steps per ray: mean 314, max 3445
+max relative |H| at the end of sky/disk rays: 5.14e-09
+predicted SIMT efficiency, warps as rows : 0.957
+predicted SIMT efficiency, warps as tiles: 0.984

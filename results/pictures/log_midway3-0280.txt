@@ -1,0 +1,196 @@
+== 2026-12-05T18:43:49-06:00 on midway3-0280
+Tesla V100-PCIE-16GB, 535.216.03, 16384 MiB
+commit b7fd24f032230f0d5a002b83a01766e09a31d891; uncommitted:
+    ?? scripts/bench_scenes.py
+    ?? scripts/results_bench.sh
+    ?? scripts/results_pictures.sh
+    ?? scripts/results_plots.py
+    ?? scripts/results_stills.py
+== gallery  (18:43:49)
+gallery a = 0, incl = 17: 224 ms, disk 0.462, shadow 0.048
+gallery a = 0.5, incl = 17: 209 ms, disk 0.498, shadow 0.045
+gallery a = 0.9, incl = 17: 197 ms, disk 0.526, shadow 0.020
+gallery a = 0.998, incl = 17: 212 ms, disk 0.537, shadow 0.009
+gallery a = 0, incl = 60: 237 ms, disk 0.285, shadow 0.041
+gallery a = 0.5, incl = 60: 234 ms, disk 0.310, shadow 0.033
+gallery a = 0.9, incl = 60: 233 ms, disk 0.330, shadow 0.019
+gallery a = 0.998, incl = 60: 249 ms, disk 0.339, shadow 0.010
+gallery a = 0, incl = 85: 283 ms, disk 0.104, shadow 0.039
+gallery a = 0.5, incl = 85: 282 ms, disk 0.121, shadow 0.038
+gallery a = 0.9, incl = 85: 283 ms, disk 0.138, shadow 0.028
+gallery a = 0.998, incl = 85: 311 ms, disk 0.149, shadow 0.018
+wrote results/pictures/gallery/gallery_grid_fixed.png (4338x3252) and the half-size copy
+wrote results/pictures/gallery/gallery_grid_auto.png (4338x3252) and the half-size copy
+== disks  (18:44:49)
+disks prograde sheet: 190 ms
+disks prograde slab02: 392 ms
+disks prograde slab05: 433 ms
+disks retrograde sheet: 227 ms
+disks retrograde slab02: 367 ms
+disks retrograde slab05: 390 ms
+wrote results/pictures/disks/disks_grid_fixed.png (4812x1806) and the half-size copy
+wrote results/pictures/disks/disks_grid_auto.png (4812x1806) and the half-size copy
+== shadow  (18:45:33)
+Synge r =   3.5: alpha  76.38734 deg, Synge  76.38725, error +1.55e-06 rad (pixel 1.4e-04)
+Synge r =   4.0: alpha  66.71615 deg, Synge  66.71627, error -2.13e-06 rad (pixel 4.2e-05)
+Synge r =   5.0: alpha  53.60888 deg, Synge  53.60876, error +2.17e-06 rad (pixel 1.9e-05)
+Synge r =   6.0: alpha  45.00017 deg, Synge  45.00000, error +2.93e-06 rad (pixel 1.3e-05)
+Synge r =   8.0: alpha  34.22889 deg, Synge  34.22887, error +3.53e-07 rad (pixel 8.2e-06)
+Synge r =  10.0: alpha  27.69469 deg, Synge  27.69456, error +2.33e-06 rad (pixel 6.2e-06)
+Synge r =  15.0: alpha  18.81361 deg, Synge  18.81360, error +2.24e-07 rad (pixel 4.0e-06)
+Synge r =  20.0: alpha  14.26908 deg, Synge  14.26903, error +9.69e-07 rad (pixel 2.9e-06)
+Synge r =  30.0: alpha   9.63278 deg, Synge   9.63273, error +8.65e-07 rad (pixel 2.0e-06)
+Synge r =  50.0: alpha   5.84420 deg, Synge   5.84418, error +3.44e-07 rad (pixel 1.2e-06)
+Synge r = 100.0: alpha   2.94857 deg, Synge   2.94856, error +1.96e-07 rad (pixel 5.9e-07)
+wrote results/pictures/shadow/synge.png
+Bardeen a = 0.5, incl = 90.0: width +8.75e-04, height +4.88e-05 (pixel 1.6e-03 of the width), shift +0.000 M
+Bardeen a = 0.9, incl = 90.0: width +2.22e-04, height +4.88e-05 (pixel 1.7e-03 of the width), shift -0.010 M
+Bardeen a = 0.998, incl = 90.0: width -1.07e-03, height +4.88e-05 (pixel 1.8e-03 of the width), shift -0.002 M
+Bardeen a = 0.5, incl = 60.0: width +1.03e-03, height +3.66e-04 (pixel 1.6e-03 of the width), shift +0.002 M
+Bardeen a = 0.9, incl = 60.0: width +1.22e-03, height -1.06e-03 (pixel 1.7e-03 of the width), shift -0.003 M
+Bardeen a = 0.998, incl = 60.0: width +1.09e-03, height -1.45e-03 (pixel 1.8e-03 of the width), shift -0.007 M
+wrote results/pictures/shadow/bardeen.png and bardeen.csv
+== freefall_forward  (18:46:07)
+worldline (a = 0.9, r0 = 8.0 M, 80 deg, v_phi = +0, v_theta = +0, gyro): tau_end = 24.7001 M, r_min = 4.01e-03, r_+ at tau = 24.084589257653217, r_- at tau = 24.610967412034906 (1.0 s)
+  E = 0.8665, L_z = -0.0000, Q = 0.0061; ended by: turning_point
+disk: prograde, inner edge at the ISCO r = 2.321 M
+2700 frames at 30 fps = 90 s; 391 frames inside the event horizon
+pacing 'ramps': 89.9667 s of film for 24.700 M of proper time; cruise 0.502 M/s, slowest 0.025 M/s (x0.05)
+   photon_in   tau =  20.716  r =  3.891  film  44.69 s
+   isco        tau =  23.170  r =  2.320  film  59.02 s   (+14.3 s)
+   ergo        tau =  23.553  r =  1.989  film  63.61 s   (+ 4.6 s)
+   photon_out  tau =  23.975  r =  1.562  film  72.99 s   (+ 9.4 s)
+   r_plus      tau =  24.085  r =  1.435  film  76.97 s   (+ 4.0 s)
+   r_minus     tau =  24.611  r =  0.564  film  88.20 s   (+11.2 s)
+   end         tau =  24.700  r =  0.004  film  89.97 s   (+ 1.8 s)
+hottest gas 4,500 K
+star texture and kernels ready; tracing on Tesla V100-PCIE-16GB
+  frame 8/2700  tau =   0.117  r =  8.000  fp32   1.6 frames/s  ETA  0.0 min
+wrote results/pictures/freefall/forward/kerr_freefall.mp4 (0 MB); non-finite samples replaced by black: 0
+  still r = 6.000 (fp32, 596 ms): escaped 0.14, beyond 0.00, disk 0.75
+  still r = 3.890 (fp32, 591 ms): escaped 0.10, beyond 0.00, disk 0.74
+  still r = 2.320 (fp32, 831 ms): escaped 0.10, beyond 0.00, disk 0.46
+  still r = 1.990 (fp32, 823 ms): escaped 0.07, beyond 0.00, disk 0.37
+  still r = 1.464 (fp32, 1405 ms): escaped 0.02, beyond 0.74, disk 0.24
+  still r = 1.000 (fp32, 1007 ms): escaped 0.00, beyond 0.89, disk 0.11
+  still r = 0.600 (fp32, 695 ms): escaped 0.00, beyond 0.97, disk 0.03
+  still r = 0.300 (fp32, 22613 ms): escaped 0.00, beyond 0.84, disk 0.01
+  still r = 0.100 (fp64, 83929 ms): escaped 0.02, beyond 0.66, disk 0.04
+wrote results/pictures/freefall/forward/contact_sheet.png
+== freefall_rear  (18:49:06)
+worldline (a = 0.9, r0 = 8.0 M, 80 deg, v_phi = +0, v_theta = +0, gyro): tau_end = 24.7001 M, r_min = 4.01e-03, r_+ at tau = 24.084589257653217, r_- at tau = 24.610967412034906 (0.7 s)
+  E = 0.8665, L_z = -0.0000, Q = 0.0061; ended by: turning_point
+disk: prograde, inner edge at the ISCO r = 2.321 M
+2700 frames at 30 fps = 90 s; 391 frames inside the event horizon
+pacing 'ramps': 89.9667 s of film for 24.700 M of proper time; cruise 0.502 M/s, slowest 0.025 M/s (x0.05)
+   photon_in   tau =  20.716  r =  3.891  film  44.69 s
+   isco        tau =  23.170  r =  2.320  film  59.02 s   (+14.3 s)
+   ergo        tau =  23.553  r =  1.989  film  63.61 s   (+ 4.6 s)
+   photon_out  tau =  23.975  r =  1.562  film  72.99 s   (+ 9.4 s)
+   r_plus      tau =  24.085  r =  1.435  film  76.97 s   (+ 4.0 s)
+   r_minus     tau =  24.611  r =  0.564  film  88.20 s   (+11.2 s)
+   end         tau =  24.700  r =  0.004  film  89.97 s   (+ 1.8 s)
+hottest gas 4,500 K
+star texture and kernels ready; tracing on Tesla V100-PCIE-16GB
+  frame 8/2700  tau =   0.117  r =  8.000  fp32  12.1 frames/s  ETA  0.0 min
+wrote results/pictures/freefall/rear/kerr_freefall.mp4 (0 MB); non-finite samples replaced by black: 0
+  still r = 6.000 (fp32, 679 ms): escaped 0.63, beyond 0.00, disk 0.37
+  still r = 3.890 (fp32, 705 ms): escaped 0.59, beyond 0.00, disk 0.41
+  still r = 2.320 (fp32, 729 ms): escaped 0.55, beyond 0.00, disk 0.45
+  still r = 1.990 (fp32, 730 ms): escaped 0.54, beyond 0.00, disk 0.46
+  still r = 1.464 (fp32, 1490 ms): escaped 0.53, beyond 0.00, disk 0.47
+  still r = 1.000 (fp32, 1595 ms): escaped 0.53, beyond 0.00, disk 0.47
+  still r = 0.600 (fp32, 1753 ms): escaped 0.55, beyond 0.00, disk 0.45
+  still r = 0.300 (fp32, 2069 ms): escaped 0.62, beyond 0.00, disk 0.38
+  still r = 0.100 (fp64, 5754 ms): escaped 0.78, beyond 0.00, disk 0.22
+wrote results/pictures/freefall/rear/contact_sheet.png
+== other_universe_black  (18:50:16)
+worldline (a = 0.9, r0 = 8.0 M, 80 deg, v_phi = +0, v_theta = +0, gyro): tau_end = 24.7001 M, r_min = 4.01e-03, r_+ at tau = 24.084589257653217, r_- at tau = 24.610967412034906 (0.8 s)
+  E = 0.8665, L_z = -0.0000, Q = 0.0061; ended by: turning_point
+disk: prograde, inner edge at the ISCO r = 2.321 M
+2700 frames at 30 fps = 90 s; 391 frames inside the event horizon
+pacing 'ramps': 89.9667 s of film for 24.700 M of proper time; cruise 0.502 M/s, slowest 0.025 M/s (x0.05)
+   photon_in   tau =  20.716  r =  3.891  film  44.69 s
+   isco        tau =  23.170  r =  2.320  film  59.02 s   (+14.3 s)
+   ergo        tau =  23.553  r =  1.989  film  63.61 s   (+ 4.6 s)
+   photon_out  tau =  23.975  r =  1.562  film  72.99 s   (+ 9.4 s)
+   r_plus      tau =  24.085  r =  1.435  film  76.97 s   (+ 4.0 s)
+   r_minus     tau =  24.611  r =  0.564  film  88.20 s   (+11.2 s)
+   end         tau =  24.700  r =  0.004  film  89.97 s   (+ 1.8 s)
+hottest gas 4,500 K
+star texture and kernels ready; tracing on Tesla V100-PCIE-16GB
+  frame 8/2700  tau =   0.117  r =  8.000  fp32  12.5 frames/s  ETA  0.0 min
+wrote results/pictures/freefall/other_universe_black/kerr_freefall.mp4 (0 MB); non-finite samples replaced by black: 0
+  still r = 1.300 (fp32, 1397 ms): escaped 0.01, beyond 0.81, disk 0.18
+  still r = 1.000 (fp32, 1011 ms): escaped 0.00, beyond 0.89, disk 0.11
+  still r = 0.700 (fp32, 764 ms): escaped 0.00, beyond 0.95, disk 0.05
+wrote results/pictures/freefall/other_universe_black/contact_sheet.png
+== other_universe_mirror  (18:50:52)
+worldline (a = 0.9, r0 = 8.0 M, 80 deg, v_phi = +0, v_theta = +0, gyro): tau_end = 24.7001 M, r_min = 4.01e-03, r_+ at tau = 24.084589257653217, r_- at tau = 24.610967412034906 (0.7 s)
+  E = 0.8665, L_z = -0.0000, Q = 0.0061; ended by: turning_point
+disk: prograde, inner edge at the ISCO r = 2.321 M
+2700 frames at 30 fps = 90 s; 391 frames inside the event horizon
+pacing 'ramps': 89.9667 s of film for 24.700 M of proper time; cruise 0.502 M/s, slowest 0.025 M/s (x0.05)
+   photon_in   tau =  20.716  r =  3.891  film  44.69 s
+   isco        tau =  23.170  r =  2.320  film  59.02 s   (+14.3 s)
+   ergo        tau =  23.553  r =  1.989  film  63.61 s   (+ 4.6 s)
+   photon_out  tau =  23.975  r =  1.562  film  72.99 s   (+ 9.4 s)
+   r_plus      tau =  24.085  r =  1.435  film  76.97 s   (+ 4.0 s)
+   r_minus     tau =  24.611  r =  0.564  film  88.20 s   (+11.2 s)
+   end         tau =  24.700  r =  0.004  film  89.97 s   (+ 1.8 s)
+hottest gas 4,500 K
+star texture and kernels ready; tracing on Tesla V100-PCIE-16GB
+  frame 8/2700  tau =   0.117  r =  8.000  fp32  12.6 frames/s  ETA  0.0 min
+wrote results/pictures/freefall/other_universe_mirror/kerr_freefall.mp4 (0 MB); non-finite samples replaced by black: 0
+  still r = 1.300 (fp32, 1589 ms): escaped 0.02, beyond 0.79, disk 0.19
+  still r = 1.000 (fp32, 2087 ms): escaped 0.10, beyond 0.68, disk 0.22
+  still r = 0.700 (fp32, 2965 ms): escaped 0.17, beyond 0.47, disk 0.36
+wrote results/pictures/freefall/other_universe_mirror/contact_sheet.png
+== other_universe_marked  (18:51:33)
+worldline (a = 0.9, r0 = 8.0 M, 80 deg, v_phi = +0, v_theta = +0, gyro): tau_end = 24.7001 M, r_min = 4.01e-03, r_+ at tau = 24.084589257653217, r_- at tau = 24.610967412034906 (0.7 s)
+  E = 0.8665, L_z = -0.0000, Q = 0.0061; ended by: turning_point
+disk: prograde, inner edge at the ISCO r = 2.321 M
+2700 frames at 30 fps = 90 s; 391 frames inside the event horizon
+pacing 'ramps': 89.9667 s of film for 24.700 M of proper time; cruise 0.502 M/s, slowest 0.025 M/s (x0.05)
+   photon_in   tau =  20.716  r =  3.891  film  44.69 s
+   isco        tau =  23.170  r =  2.320  film  59.02 s   (+14.3 s)
+   ergo        tau =  23.553  r =  1.989  film  63.61 s   (+ 4.6 s)
+   photon_out  tau =  23.975  r =  1.562  film  72.99 s   (+ 9.4 s)
+   r_plus      tau =  24.085  r =  1.435  film  76.97 s   (+ 4.0 s)
+   r_minus     tau =  24.611  r =  0.564  film  88.20 s   (+11.2 s)
+   end         tau =  24.700  r =  0.004  film  89.97 s   (+ 1.8 s)
+hottest gas 4,500 K
+star texture and kernels ready; tracing on Tesla V100-PCIE-16GB
+  frame 8/2700  tau =   0.117  r =  8.000  fp32  12.8 frames/s  ETA  0.0 min
+wrote results/pictures/freefall/other_universe_marked/kerr_freefall.mp4 (0 MB); non-finite samples replaced by black: 0
+  still r = 1.300 (fp32, 1590 ms): escaped 0.02, beyond 0.79, disk 0.19
+  still r = 1.000 (fp32, 2086 ms): escaped 0.10, beyond 0.68, disk 0.22
+  still r = 0.700 (fp32, 2965 ms): escaped 0.17, beyond 0.47, disk 0.36
+wrote results/pictures/freefall/other_universe_marked/contact_sheet.png
+== rings  (18:52:15)
+a = 0.9, ISCO 2.321 M, r_+ 1.436 M, camera r = 100.0 M; 8 CPU threads
+cut at incl 17 deg: 100000 rays, 0.144 arcsec per ray, traced in 5 s
+  n = 0:   50825 rays = 2.036309 deg wide, from 1.969446 to 3.999980 deg (disk r 2.321-5.881 M)
+  shadow edge (last horizon ray) at 1.969406 deg
+incl 17 deg: 1200x1200 view traced in 37 s; pixels per order {0: 1377125, 1: 0, 2: 0, 3: 0, 4: 0}
+  zoom: 0.1600 deg wide around 2.0334 deg, traced in 56 s; pixels per order {0: 1301236, 1: 0, 2: 0, 3: 0, 4: 0}
+  wrote results/pictures/rings/rings_a0.9_incl17.png
+cut at incl 80 deg: 100000 rays, 0.144 arcsec per ray, traced in 6 s
+  n = 0:   46374 rays = 1.857980 deg wide, from 2.147545 to 3.999980 deg (disk r 2.321-5.705 M)
+  shadow edge (last horizon ray) at 2.147505 deg
+incl 80 deg: 1200x1200 view traced in 56 s; pixels per order {0: 860268, 1: 38988, 2: 108, 3: 11, 4: 1}
+  zoom: 0.1600 deg wide around 2.2115 deg, traced in 76 s; pixels per order {0: 933609, 1: 0, 2: 0, 3: 0, 4: 0}
+  wrote results/pictures/rings/rings_a0.9_incl80.png
+== rings_cut  (18:56:14)
+a = 0.0, ISCO 6.000 M, r_+ 2.000 M, camera r = 100.0 M; 8 CPU threads
+cut at incl 0 deg: 100000 rays, 0.144 arcsec per ray, traced in 6 s
+  n = 0:      19 rays = 0.000761 deg wide, from 3.999262 to 3.999980 deg (disk r 6.000-6.001 M)
+  n = 1:    6195 rays = 0.248203 deg wide, from 3.100514 to 3.347892 deg (disk r 6.001-29.990 M)
+  n = 2:     199 rays = 0.007973 deg wide, from 2.954964 to 2.962876 deg (disk r 6.021-29.744 M)
+  n = 3:       8 rays = 0.000321 deg wide, from 2.948850 to 2.949130 deg (disk r 6.374-21.986 M)
+  n = 4:       1 rays = 0.000040 deg wide, from 2.948570 to 2.948570 deg (disk r 7.657-7.657 M)
+  width(n = 1) / width(n = 2) = 31.13   (e^pi = 23.14)
+  width(n = 2) / width(n = 3) = 24.88   (e^pi = 23.14)
+  width(n = 3) / width(n = 4) = 8.00   (e^pi = 23.14)
+  shadow edge (last horizon ray) at 2.948530 deg
+== done 2026-12-05T18:56:21-06:00; failed: none

@@ -1,0 +1,22 @@
+== 2026-12-05T19:18:47-06:00 on midway3-0278; commit b7fd24f032230f0d5a002b83a01766e09a31d891
+Tesla V100-PCIE-16GB
+Synge r =   3.5: alpha  76.38734 deg, Synge  76.38725, error +1.55e-06 rad (pixel 1.4e-04)
+Synge r =   4.0: alpha  66.71615 deg, Synge  66.71627, error -2.13e-06 rad (pixel 4.2e-05)
+Synge r =   5.0: alpha  53.60888 deg, Synge  53.60876, error +2.17e-06 rad (pixel 1.9e-05)
+Synge r =   6.0: alpha  45.00017 deg, Synge  45.00000, error +2.93e-06 rad (pixel 1.3e-05)
+Synge r =   8.0: alpha  34.22889 deg, Synge  34.22887, error +3.53e-07 rad (pixel 8.2e-06)
+Synge r =  10.0: alpha  27.69469 deg, Synge  27.69456, error +2.33e-06 rad (pixel 6.2e-06)
+Synge r =  15.0: alpha  18.81361 deg, Synge  18.81360, error +2.24e-07 rad (pixel 4.0e-06)
+Synge r =  20.0: alpha  14.26908 deg, Synge  14.26903, error +9.69e-07 rad (pixel 2.9e-06)
+Synge r =  30.0: alpha   9.63278 deg, Synge   9.63273, error +8.65e-07 rad (pixel 2.0e-06)
+Synge r =  50.0: alpha   5.84420 deg, Synge   5.84418, error +3.44e-07 rad (pixel 1.2e-06)
+Synge r = 100.0: alpha   2.94857 deg, Synge   2.94856, error +1.96e-07 rad (pixel 5.9e-07)
+wrote results/pictures/shadow/synge.png
+Bardeen a = 0.5, incl = 90.0: width +8.75e-04, height +4.88e-05 (pixel 1.6e-03 of the width), shift +0.000 M
+Bardeen a = 0.9, incl = 90.0: width +2.22e-04, height +4.88e-05 (pixel 1.7e-03 of the width), shift -0.010 M
+Bardeen a = 0.998, incl = 90.0: width -1.07e-03, height +4.88e-05 (pixel 1.8e-03 of the width), shift -0.002 M
+Bardeen a = 0.5, incl = 60.0: width +1.03e-03, height +3.66e-04 (pixel 1.6e-03 of the width), shift +0.002 M
+Bardeen a = 0.9, incl = 60.0: width +1.22e-03, height -1.06e-03 (pixel 1.7e-03 of the width), shift -0.003 M
+Bardeen a = 0.998, incl = 60.0: width +1.09e-03, height -1.45e-03 (pixel 1.8e-03 of the width), shift -0.007 M
+wrote results/pictures/shadow/bardeen.png and bardeen.csv
+== done 2026-12-05T19:19:25-06:00

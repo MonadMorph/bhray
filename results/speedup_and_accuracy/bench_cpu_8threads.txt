@@ -1,0 +1,9 @@
+1920x1080, spin 0.9, camera r = 30.0, incl = 80.0 deg, disk on, eps 0.01
+CPU, 8 threads:   16827.3 ms    0.123 Mrays/s
+  escaped     3.8%
+  horizon     9.1%
+  disk       87.1%
+steps per ray: mean 314, max 3445
+max relative |H| at the end of sky/disk rays: 5.14e-09
+predicted SIMT efficiency, warps as rows : 0.957
+predicted SIMT efficiency, warps as tiles: 0.984

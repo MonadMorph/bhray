@@ -1,0 +1,830 @@
+% Build: latexmk -xelatex -outdir=out ray_tracer.tex   (pdflatex works too)
+% For two columns, add "twocolumn" to the class options below.
+\documentclass[10pt,letterpaper]{article}
+
+% --- page: 0.75 in margins (the default article leaves about 1.9 in on each side) ---
+\usepackage[margin=0.75in,footskip=0.3in]{geometry}
+\setlength{\columnsep}{0.25in}
+
+% --- packages ---
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}                 % \includegraphics (replaces the obsolete epsfig)
+\usepackage{float}
+\usepackage{multirow,makecell,diagbox}
+\usepackage{booktabs}                 % \toprule, \midrule, \bottomrule in the results tables
+\usepackage{algpseudocode}
+\usepackage{csquotes}                 % \enquote{...}: correct quotation marks
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{titlesec}
+\usepackage{microtype}                % better line breaks: fewer overfull and loose lines
+\usepackage[hidelinks]{hyperref}      % clickable DOIs, no colored boxes
+\urlstyle{same}                       % links in the text font, not typewriter
+
+% --- compact headings ---
+\titleformat*{\section}{\large\bfseries}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 2pt}{3pt plus 1pt}
+\titleformat*{\subsection}{\normalsize\bfseries}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt minus 1pt}{2pt plus 1pt}
+
+% --- tighter space around displayed equations (re-applied at every \normalsize) ---
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{4pt plus 2pt minus 2pt}%
+  \setlength\belowdisplayskip{4pt plus 2pt minus 2pt}%
+  \setlength\abovedisplayshortskip{1pt plus 1pt}%
+  \setlength\belowdisplayshortskip{3pt plus 1pt minus 1pt}}
+\makeatother
+\AtBeginDocument{\normalsize}
+
+% --- compact title block (spans both columns in two-column mode) ---
+\makeatletter
+\newcommand{\titleblock}{%
+  \begin{center}
+    {\Large\bfseries \@title\par}\vspace{4pt}
+    {\normalsize \@author\par}
+  \end{center}\vspace{-4pt}}
+\renewcommand{\maketitle}{\if@twocolumn\twocolumn[\titleblock]\else\titleblock\fi}
+\makeatother
+
+% --- reference list: small type, hanging indent; \doi{10.xxxx/yyyy} prints a link ---
+\newenvironment{reflist}{%
+  \small
+  \begin{list}{}{\setlength{\leftmargin}{1.2em}\setlength{\itemindent}{-1.2em}%
+                 \setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}}%
+  {\end{list}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{https://doi.org/#1}}}
+
+\title{GPU Ray Tracer for Physically Accurate Black Hole Infall}
+\author{Yankai Chen}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+We build an accurate simulation for the physics around a black hole, with all calculations stemming from Einstein's field equations. Lots of variables can be freely chosen before rendering the videos. This helps us deepen our understanding of black hole physics through visual representations. Besides, it serves a great educational purpose: to gain some intuition and to admire our universe.
+
+The calculations happen in a Lorentzian manifold, namely the Kerr solution for a rotating, uncharged black hole (Kerr 1963). Without external forces, the observer and light rays all travel along \enquote{straight lines} on the manifold, known as geodesics. Starting from the Kerr metric, we can write the equations of the geodesics as a system of ordinary differential equations (ODEs). With numerical integration, we can solve these ODEs on computing devices, thus rendering the video.
+
+The question we ask is what an observer sees while falling into a rotating black hole. Even the view from a fixed
+position (a dark shadow, a lensed and Doppler-brightened accretion disk, a distorted sky) has to be computed one
+light ray at a time. A falling observer adds relativistic motion, and eventually crosses the event horizon, where the
+usual Boyer--Lindquist coordinates of the Kerr metric break down. Our ray tracer, \texttt{bhray}, combines:
+\begin{itemize}
+\item the Kerr metric in Cartesian Kerr--Schild coordinates, which stay regular across the horizons an infalling
+  observer crosses (Section~\ref{sec:ks}), and Hamilton's equations for the rays, which need no Christoffel symbols
+  (Section~\ref{sec:hamilton});
+\item a camera that falls along a timelike geodesic and carries a parallel-transported frame
+  (Section~\ref{sec:frames});
+\item one C++ physics core compiled for the CPU (OpenMP) and for NVIDIA GPUs (CUDA, compiled at run time), so that
+  both run the same per-ray arithmetic;
+\item checks against exact results, and a study of the GPU kernel, whose work per ray varies by an order of magnitude
+  between rays (Sections~\ref{sec:kernel} and~\ref{sec:results}).
+\end{itemize}
+
+
+\section{Background}\label{sec:background}
+All the mathematical formulations and derivations we use existed long before GPUs. We mainly adapted these methods to
+modern computing devices.
+
+Kerr (1963) found the metric of a rotating black hole as an algebraically special solution of the vacuum field
+equations, and Kerr \& Schild (1965) wrote it as a flat metric plus a rank-one null term, the form we use. Boyer \&
+Lindquist (1967) gave the coordinates in which it is usually written and its maximal extension. Carter (1968) found
+a fourth conserved quantity of the geodesics, which makes their equations separable, and Bardeen (1973) used it to
+compute the outline of the shadow seen by a distant observer. The thin accretion disk of Novikov \& Thorne (1973)
+and Page \& Thorne (1974) gives the temperature of the gas, and Luminet (1979) computed the first image of such a
+disk around a non-rotating black hole.
+
+Ray tracing in curved spacetime is now a standard tool. GPU codes such as GRay2 (Chan et al.\ 2018), which also
+integrates in Cartesian Kerr--Schild coordinates, Odyssey (Pu et al.\ 2016) and RAPTOR (Bronzwaer et al.\ 2018)
+model the images of the Event Horizon Telescope (EHT Collaboration 2019, 2022). DNGR rendered the black hole of the
+film \textit{Interstellar} (James et al.\ 2015), and Gralla \& Lupsasca (2020) solved the null geodesics of Kerr in
+closed form. Most of these place the observer at rest far from the hole. Hamilton \& Polhemus (2010) visualized the
+view from inside the horizon, and the NASA Goddard plunge (Schnittman 2024) rendered a fall into a non-rotating black
+hole on dedicated computing clusters.
+
+On the computing side, rays need very different numbers of integration steps, and the 32 threads of a GPU warp run in
+lockstep until the slowest one finishes. Computer graphics met the same problem in ray traversal and answered it with
+persistent threads (Aila \& Laine 2009) and wavefront scheduling (Laine et al.\ 2013), and we test both
+(Section~\ref{sec:kernel}).
+
+\section{Methodology}\label{sec:method}
+\subsection{Preliminaries}\label{sec:prelim}
+\subsubsection{Kerr--Schild Coordinates}\label{sec:ks}
+The Kerr solution of Einstein's field equations depends only on the mass $M$ and the spin $a$ of the black hole
+($|a| \le M$, in units with $G = c = 1$). We take it as known (Appendix~\ref{app:kerr} derives it) in the Boyer--Lindquist coordinates
+$(t, r, \theta, \phi)$ (Boyer \& Lindquist 1967):
+\[ds^2 = -\Big(1-\frac{2Mr}{\Sigma}\Big)dt^2 - \frac{4Mar\sin^2\theta}{\Sigma}\,dt\,d\phi + \frac{\Sigma}{\Delta}\,dr^2
+  + \Sigma\,d\theta^2 + \Big(r^2+a^2+\frac{2Ma^2r\sin^2\theta}{\Sigma}\Big)\sin^2\theta\,d\phi^2,\]
+\[\Sigma = r^2 + a^2\cos^2\theta,\qquad \Delta = r^2 - 2Mr + a^2.\]
+These components blow up where $\Delta = 0$, at the two horizons $r_\pm = M \pm \sqrt{M^2 - a^2}$, although the
+curvature is finite there. So the blow-up comes from the coordinates, not from the geometry. Our camera falls through
+both horizons, so we need other coordinates.
+
+\paragraph{The form we want.} We look for coordinates $(\tilde t, x, y, z)$ in which the metric is flat plus a rank-one
+term,
+\[g = \eta + f\,l\otimes l,\qquad\text{i.e.}\qquad g_{\mu\nu} = \eta_{\mu\nu} + f\,l_\mu l_\nu,\]
+where $\eta = -d\tilde t^2 + dx^2 + dy^2 + dz^2$ is the Minkowski metric, $f$ is a function, and $l$ is a 1-form that
+is null for $\eta$ ($\eta^{-1}(l, l) = 0$) with $l_t = 1$. This form is worth having for three reasons:
+\begin{itemize}
+\item The inverse metric has the same simple form, which is what the ray equations need (Section~\ref{sec:hamilton}).
+\item The spatial coordinates are Cartesian, so there is no degenerate axis as in polar coordinates.
+\item As we will see, $f$ and $l$ are regular at both horizons.
+\end{itemize}
+
+\paragraph{Solving for $f$, $l$ and the coordinates.} For $M = 0$ the Boyer--Lindquist metric is flat space in oblate
+spheroidal coordinates. So we build the Cartesian coordinates the same way, and let the time and the angle shift by
+functions of $r$:
+\[x + iy = \sqrt{r^2+a^2}\,\sin\theta\,e^{i\psi},\quad z = r\cos\theta,\qquad
+  d\tilde t = dt + A(r)\,dr,\quad d\psi = d\phi + B(r)\,dr.\]
+The surfaces of constant $r$ are ellipsoids,
+\[\frac{x^2+y^2}{r^2+a^2} + \frac{z^2}{r^2} = 1,\]
+and in the coordinates $(\tilde t, r, \theta, \psi)$ the flat metric is diagonal:
+\[\eta = -d\tilde t^2 + \frac{\Sigma}{r^2+a^2}\,dr^2 + \Sigma\,d\theta^2 + (r^2+a^2)\sin^2\theta\,d\psi^2.\]
+We rewrite the Boyer--Lindquist metric in these coordinates and match it with $\eta + f\,l\otimes l$, one component at
+a time:
+\begin{enumerate}
+\item $d\tilde t^2$: $-(1 - 2Mr/\Sigma) = -1 + f$, so $f = 2Mr/\Sigma$.
+\item $d\tilde t\,d\theta$ and $d\tilde t\,d\psi$: $l_\theta = 0$ and $l_\psi = -a\sin^2\theta$.
+\item The null condition $\eta^{-1}(l, l) = 0$ gives $l_r = \Sigma/(r^2+a^2)$. We take the sign that makes the
+  coordinates regular where infalling matter crosses the horizon.
+\item $d\tilde t\,dr$ and $dr\,d\psi$: two linear equations for $A$ and $B$. Their coefficients depend on $\theta$, but
+  the solution does not: $A = 2Mr/\Delta$ and $B = 2Mar/(\Delta\,(r^2+a^2))$.
+\end{enumerate}
+The remaining components then agree, and $l = d\tilde t + \frac{\Sigma}{r^2+a^2}\,dr - a\sin^2\theta\,d\psi$.
+
+\paragraph{The result in Cartesian form.} In Cartesian coordinates, with $\Sigma = r^2 + a^2z^2/r^2$, this becomes the
+form the code evaluates (from now on we write $t$ for $\tilde t$):
+\[f = \frac{2Mr^3}{r^4 + a^2z^2},\qquad l = dt + \frac{rx + ay}{r^2+a^2}\,dx + \frac{ry - ax}{r^2+a^2}\,dy
+  + \frac{z}{r}\,dz,\]
+where $r \ge 0$ is the function of $(x, y, z)$ defined by the ellipsoid equation. That equation is quadratic in $r^2$,
+so with $\|\vec x\|^2 = x^2 + y^2 + z^2$,
+\[r^2 = \tfrac12\Big(\|\vec x\|^2 - a^2 + \sqrt{(\|\vec x\|^2 - a^2)^2 + 4a^2z^2}\Big).\]
+The metric therefore needs only arithmetic and two square roots in $x$, $y$, $z$. For $a = 0$ we get $r = \|\vec x\|$,
+$f = 2M/r$ and $l = dt + dr$, which is the Schwarzschild metric in ingoing Eddington--Finkelstein form.
+
+\paragraph{What this buys.} All the $1/\Delta$ singularities of the Boyer--Lindquist coordinates went into $A$ and $B$,
+the change of coordinates, leaving $\eta$, $f$ and $l$ clean. So $g$ and $g^{-1}$ are smooth across the horizons. The
+only trouble left is the ring singularity $x^2 + y^2 = a^2$, $z = 0$ (where $r = 0$ and $\Sigma = 0$), an actual
+singularity of the geometry. Far from the hole $f \to 0$, and $\partial_{\tilde t} = \partial_t$ is the same Killing
+field as in Boyer--Lindquist coordinates, so $(t, x, y, z)$ becomes the frame of an observer at rest at infinity.
+
+\subsubsection{Hamiltonian Formulation}\label{sec:hamilton}
+Tangent vectors live in the tangent bundle $TM$, and covectors in the cotangent bundle $T^*M$. Lagrangian mechanics
+describes motion with points of $TM$, a position and a velocity $(x, u)$. Hamiltonian mechanics uses points $(x, p)$ of
+$T^*M$ instead, and a single function $\mathcal{H}$ on $T^*M$, the Hamiltonian, determines the motion. In mechanics the
+$p_\mu$ are called momenta, a name carried over from flat space, where $p$ is mass times velocity. We simply call $p$ a
+covector. For geodesics, the metric connects the two pictures.
+
+The metric gives an isomorphism between the tangent bundle and the cotangent bundle, the musical isomorphisms:
+\[\flat: TM \to T^*M,\ (x, u)\mapsto (x, g_x(u, \cdot))\]
+\[\sharp: T^*M \to TM,\ (x, p)\mapsto (x, u) \text{ such that } g_x(u, v) = p(v)\ \forall v\in T_xM\]
+In coordinates this is simply
+\[p = G u,\quad u = G^{-1} p\]
+for $G$ the $4\times4$ matrix of the metric tensor.
+
+The metric also gives a smooth Lagrangian on the tangent bundle,
+\[\mathcal{L}: TM \to \mathbb{R},\ (x, u)\mapsto \frac12 g_x(u,u),\]
+and the Hamiltonian is its Legendre transform, a function on the cotangent bundle:
+\[\mathcal{H}(x, p) := p(p^{\sharp}) - \mathcal{L}(x, p^{\sharp}) = g_x(p^{\sharp}, p^{\sharp}) - \frac12 g_x(p^{\sharp}, p^{\sharp})
+  = \frac12 g_x(p^{\sharp}, p^{\sharp}) = \frac12 g^{\mu\nu} p_\mu p_\nu,\]
+where $g^{\mu\nu}$ are the entries of $G^{-1}$.
+
+For the Kerr--Schild form, the inverse metric is again flat plus a rank-one term. By the Sherman--Morrison formula, and
+because $l$ is null,
+\[g^{-1} = \eta^{-1} - f\,l^\sharp\otimes l^\sharp,\qquad l^\sharp = \eta^{-1}l,\]
+which gives a very simple Hamiltonian:
+\[\mathcal{H}(x, p) = \frac12\,\eta^{-1}(p, p) - \frac12 f\,p(l^{\sharp})^2
+  = \frac{1}{2}(-p_t^2 + p_x^2 + p_y^2 + p_z^2) - \frac{1}{2} f\,p(l^{\sharp})^2.\]
+The first term is the Hamiltonian of Minkowski space. Since $\eta^{-1} = \mathrm{diag}(-1, 1, 1, 1)$, the vector
+$l^\sharp$ has the components
+\[l^{\sharp} = \Big(-1, \frac{rx + ay}{r^2+a^2}, \frac{ry - ax}{r^2+a^2}, \frac{z}{r}\Big),\]
+so all terms are elementary arithmetic in $M$, $a$, $x$, $y$, $z$ and $p$.
+
+\paragraph{Geodesics in the Hamiltonian system.}
+In geometry, geodesics are the curves whose tangent vector is parallel along the curve, $\nabla_{\gamma'}\gamma' = 0$.
+Written out in coordinates, this needs the Christoffel symbols of the Levi-Civita connection:
+\[\frac{d^2 x^{\mu}}{d\lambda^2} + \Gamma^{\mu}_{\alpha\beta}\frac{dx^{\alpha}}{d\lambda}\frac{dx^{\beta}}{d\lambda} = 0.\]
+These are four second-order ODEs with 40 distinct Christoffel symbols (since
+$\Gamma^\mu_{\alpha\beta} = \Gamma^\mu_{\beta\alpha}$), each built from the first derivatives of $g$ and from $g^{-1}$.
+
+In physics, geodesics are the stationary points of the energy functional:
+\[E(\gamma) =\frac12\int_{\lambda_0}^{\lambda_1} g_{\gamma(\lambda)}(\gamma'(\lambda), \gamma'(\lambda)) d\lambda = \int_{\lambda_0}^{\lambda_1} \mathcal{L}(\gamma(\lambda), \gamma'(\lambda)) d\lambda\]
+With the physicists' notation $\dot x^\mu = dx^\mu/d\lambda$, the Euler--Lagrange equations state that a path is a
+stationary point if and only if
+\[\frac{\partial \mathcal{L}}{\partial x^{\mu}} -\frac{d}{d\lambda}\frac{\partial \mathcal{L}}{\partial \dot{x}^{\mu}} = 0\]
+for all $\mu$. The two approaches agree. Working out the derivatives of
+$\mathcal{L} = \frac12 g_{\mu\nu}\dot x^\mu\dot x^\nu$, the left-hand side is
+$-g_{\mu\nu}\big(\ddot x^\nu + \Gamma^\nu_{\alpha\beta}\dot x^\alpha\dot x^\beta\big)$, so the Euler--Lagrange equations
+are the geodesic equation multiplied by $-G$.
+
+Hamilton's equations are an equivalent first-order form, written with the Hamiltonian:
+\[\frac{d x^{\mu}}{d\lambda} = \frac{\partial \mathcal{H}}{\partial p_{\mu}},\qquad \frac{d p_{\mu}}{d\lambda} = -\frac{\partial \mathcal{H}}{\partial x^{\mu}}.\]
+The first one says $dx/d\lambda = G^{-1}p$, so $p$ is the $\flat$ of the tangent vector of the curve. Given that, the
+second one is the Euler--Lagrange equation (Arnold 1989, Ch.~3).
+Solving Hamilton's equations therefore gives the geodesics, without any Christoffel symbols.
+
+The Hamiltonian is constant along every solution of Hamilton's equations:
+\[\frac{d\mathcal{H}}{d\lambda} = \frac{\partial \mathcal{H}}{\partial x^\mu}\frac{dx^\mu}{d\lambda}
+  + \frac{\partial\mathcal{H}}{\partial p_\mu}\frac{dp_\mu}{d\lambda}
+  = \frac{\partial \mathcal{H}}{\partial x^\mu}\frac{\partial\mathcal{H}}{\partial p_\mu}
+  - \frac{\partial\mathcal{H}}{\partial p_\mu}\frac{\partial \mathcal{H}}{\partial x^\mu} = 0.\]
+Along a solution $p$ is the $\flat$ of $\gamma'$, so $\mathcal{H} = \frac12 g(\gamma', \gamma')$. Trajectories of
+objects without external forces, parametrized by proper time, therefore have constant $\mathcal{H} = -1/2$, and light
+rays have constant $\mathcal{H} = 0$. In the code, the drift of $\mathcal{H}$ along a ray measures the integration
+error (Table~\ref{tab:checks}). Since $\mathcal{H}$ does not depend on $t$, Hamilton's equations also give
+$dp_t/d\lambda = 0$, so $p_t$ is constant.
+
+Since $\mathcal{H}$ is elementary arithmetic in the constants and the variables, the right-hand sides of Hamilton's
+equations have closed forms. Writing $L = p(l^\sharp)$, they are
+\[\frac{dt}{d\lambda} = -p_t + fL,\qquad \frac{dx^i}{d\lambda} = p_i - fL\,l_i,\qquad
+  \frac{dp_i}{d\lambda} = \frac12\,(\partial_i f)\,L^2 + fL\,(\partial_i l_j)\,p_j\qquad (i, j = x, y, z).\]
+With $p_t$ constant, a geodesic is the solution of 7 ODEs for $(t, x, y, z, p_x, p_y, p_z)$.
+
+What we know at the start is a tangent vector rather than $p$: the camera's initial 4-velocity $u$, or a ray's
+direction from the camera's frame (Section~\ref{sec:frames}). The starting covector is its $\flat$, $p = Gu$, with $G$
+evaluated at the starting point. The camera's $u$ is normalized, $g(u, u) = -1$, which gives $\mathcal{H} = -1/2$. A
+ray's direction is null, which gives $\mathcal{H} = 0$.
+
+\subsubsection{Observer Frames}\label{sec:frames}
+A camera is an event together with an orthonormal frame of the tangent space there, a \emph{tetrad}
+$(e_0, e_1, e_2, e_3)$ with $g(e_a, e_b) = \eta_{ab} = \mathrm{diag}(-1, 1, 1, 1)$. The timelike vector is the camera's
+4-velocity, $e_0 = u$, and the others point forward, right and up. In this frame the metric is the Minkowski metric,
+so what the camera measures (directions on its screen, frequencies) is read off as in special relativity. We build the
+frame by Gram--Schmidt with the Lorentzian metric $g$, starting from $u$ and rough guesses of the three spatial
+directions (forward toward the hole, up along the spin axis).
+
+\paragraph{From a pixel to a ray.} A pinhole camera maps pixel $(i, j)$ to a unit direction $n$ in the frame, the
+direction in which it looks. Light seen in that direction travels along $-n$, so its tangent vector has the frame
+components $k = (1, -n)$. We trace the ray backward in time, starting from the reversed vector: $p$ is the $\flat$ of
+$-k = -\sum_a k^a e_a$, with components $p_\mu = -\sum_a k^a\,g(e_a, \partial_\mu)$. Because the frame is orthonormal
+and $k$ is null, $\mathcal{H} = 0$ holds automatically. The time component of $k$ fixes the scale, $p(u) = 1$, which
+means we measure frequencies in units of the frequency the camera sees (Section~\ref{sec:optics}).
+
+\paragraph{Carrying the frame along the fall.} The 4-velocity is fixed by the worldline, but the spatial vectors are
+not. Any rotation $R \in SO(3)$ of them gives an equally valid frame, and choosing a new one at every instant would make
+the camera spin arbitrarily. The natural choice is parallel transport along the camera's geodesic, with $\tau$ its
+proper time:
+\[\nabla_u e_a = 0, \qquad\text{in coordinates}\qquad \frac{de_a^\mu}{d\tau} = -\sum_{\alpha,\beta}
+  \Gamma^\mu_{\alpha\beta}\,u^\alpha e_a^\beta.\]
+This is one linear ODE, the same for all four vectors. It keeps the frame orthonormal, because the Levi--Civita
+connection is compatible with the metric:
+$\frac{d}{d\tau}\,g(e_a, e_b) = g(\nabla_u e_a, e_b) + g(e_a, \nabla_u e_b) = 0$. For $e_0 = u$ it is the geodesic
+equation itself. Physically, a parallel-transported frame is the frame of three torque-free gyroscopes.
+
+\paragraph{In the code.} The worldline and the frame are integrated once per film on the host, in the same
+Kerr--Schild coordinates as the rays (SciPy's DOP853, relative tolerance $10^{-12}$). Unlike the rays, the frame needs
+the Christoffel symbols. We build them from derivatives of $g = \eta + f\,l\otimes l$ generated with SymPy, which is
+cheap for a single worldline.
+
+\subsubsection{Relativistic Optics}\label{sec:optics}
+Let the camera move along the timelike geodesic $U$, with 4-velocity $u = U'$ at the event $x$, and let a photon arrive
+there along a null geodesic with tangent vector $k_{obs} \in T_xM$. In the camera's orthonormal frame
+(Section~\ref{sec:frames}) it reads $k_{obs} = \varepsilon\,(1, -n)$, where $n$ is the direction in which the camera
+sees the photon. Since
+$e_0 = u$, its time component is
+\[\varepsilon_{obs} = -g_x(u, k_{obs}).\]
+This is the photon's energy as measured by the camera (physicists call $k$ the photon's 4-momentum), and by Planck's
+relation $\varepsilon = h\nu$ also its frequency, up to Planck's constant.
+
+Why is this the energy? In physics, energy is the quantity conserved because of time-translation symmetry. In
+Minkowski space the time translations are generated by the Killing vector field $\partial_t$, which is also the 4-velocity of an
+observer at rest. The Hamiltonian does not depend on $t$, so $g(\partial_t, k)$ is constant along the ray (it is the
+$p_t$ of Section~\ref{sec:hamilton}), and $-g(\partial_t, k)$ is the energy that the observer at rest measures. Any other
+observer is at rest in its own orthonormal frame, where its 4-velocity $u$ plays the role of $\partial_t$, so it
+measures $-g(u, k)$. The Kerr metric does not depend on $t$ either, because we solved the field equations for a
+stationary spacetime (Appendix~\ref{app:kerr}), so $\partial_t$ is a Killing field there too:
+$-g(\partial_t, k)$ is the photon's energy as measured far from the hole, and it stays constant along the whole ray.
+
+Similarly, the emitter moves along $V$ with 4-velocity $v$ at the event $y$ and emits the photon with tangent vector
+$k_{emit} \in T_yM$, so it measures $\varepsilon_{emit} = -g_y(v, k_{emit})$. The vectors $k_{emit}$ and $k_{obs}$ are
+tangent to the same null geodesic at its two ends, and Hamilton's equations carry one to the other. So the overall
+frequency shift is
+\[\mathcal{D} = \frac{\nu_{obs}}{\nu_{emit}} = \frac{g_x(u, k_{obs})}{g_y(v, k_{emit})} = \frac{p_{obs}(u)}{p_{emit}(v)},\]
+where $p = (-k)^\flat$ is the covector we trace backward from the camera (Section~\ref{sec:frames}). The camera fixes
+$p_{obs}(u) = 1$, so $\mathcal{D} = 1/p_{emit}(v)$, a single contraction at the end of each ray. This number includes
+both the Doppler shift from the motion of the emitter and the camera and the gravitational shift. $\mathcal{D} > 1$ is a
+blueshift and $\mathcal{D} < 1$ a redshift.
+
+In vacuum, photons of all frequencies travel along the same geodesic, because $\mathcal{H}$ is quadratic in $p$ and
+scaling $p$ only reparametrizes the ray. So all the photons along a ray share the same $\mathcal{D}$. From the
+stationary emission spectrum (a black body) we know how many photons of each frequency leave the emitter, and each one
+arrives with its frequency multiplied by $\mathcal{D}$. To turn the photon counts back into intensity, note that the flow
+of Hamilton's equations preserves volume on $T^*M$ (Liouville's theorem). The photons therefore keep their density in
+$T^*M$ along the ray, and since $I_\nu$ is $\nu^3$ times this density (up to constants), $I_\nu/\nu^3$ is the same at
+both ends (Lindquist 1966):
+\[I_{obs}(\nu) = \mathcal{D}^3\,I_{emit}(\nu/\mathcal{D}).\]
+
+\subsection{Numerical Methods}
+We solve these ODEs numerically. On the GPU we use RK4, the classical fourth-order Runge--Kutta method (Hairer,
+N{\o}rsett \& Wanner 1993). Given an ODE with an initial condition
+\[\frac{dy}{d\lambda} = F(y, \lambda),\qquad y(\lambda_0) = y_0,\]
+one RK4 step of size $h$ computes
+\[y_{n+1} = y_n + \frac{h}{6}(K_1 + 2K_2 + 2K_3 + K_4),\qquad \lambda_{n+1} = \lambda_n + h,\]
+\[K_1 = F(y_n, \lambda_n),\quad K_2 = F\big(y_n + \tfrac h2 K_1, \lambda_n + \tfrac h2\big),\quad
+  K_3 = F\big(y_n + \tfrac h2 K_2, \lambda_n + \tfrac h2\big),\quad K_4 = F(y_n + hK_3, \lambda_n + h),\]
+and its global error is of order $O(h^4)$. The step size $h$ adapts along the ray (Section~\ref{sec:kernel}).
+
+The camera comes first. Its worldline and its frame are integrated once for the whole film, on the host and in FP64
+(Section~\ref{sec:frames}). This is cheap, since it is a single curve.
+
+Then, for every frame of the film, the GPU launches one thread per pixel, grouped into thread blocks (CTAs). The host
+passes only the camera's event and its frame, with the index already lowered. Each thread computes its pixel's
+direction and the starting covector $p$ (Section~\ref{sec:frames}), and traces the ray backward with RK4 on Hamilton's
+equations. Every step evaluates the right-hand side four times (all $\partial\mathcal{H}/\partial p_\mu$ and
+$\partial\mathcal{H}/\partial x^\mu$, sharing intermediate results), so this evaluation sets the cost of the whole
+tracer. A ray ends when it escapes to a large radius, hits the disk, or falls toward a horizon, and
+Section~\ref{sec:visual} turns these outcomes into colors.
+
+\subsection{Visual Effects}\label{sec:visual}
+If a ray gets sufficiently far from the black hole, we consider it as coming from far away space, and map its direction
+to a sky of randomly generated stars, with a faint band like the Milky Way. If it falls toward a horizon, no light
+comes along it and the pixel is black. These pixels form the shadow of the black hole.
+
+If it meets the gas near the $z = 0$ plane, it came from the accretion disk, which is a bunch of gas spinning around
+the black hole. We used a variety of accretion disk models (Appendix~\ref{app:disk}). Under each of them, we know the
+4-velocity of the gas where it meets the ray, from the formula for circular geodesics. The redshift $\mathcal{D}$
+follows (Section~\ref{sec:optics}), and applied to the emission spectrum of the gas in its rest frame, a blackbody,
+it gives the color of the pixel. The stars are blackbodies too, so they change color the same way.
+
+The biggest departure from a real disk is the temperature. A thin disk accreting at a tenth of the Eddington rate
+peaks near $10^7$\,K around a stellar-mass black hole and near $10^5$\,K around a supermassive one. In visible light
+such a hot blackbody would be the same pale blue (even after redshifts), and only the brightness would vary. We
+therefore lower the temperature scale of the disk (Appendix~\ref{app:disk}), so that the hottest gas is at 4500\,K in
+the film. The disk then shows colors from red to white, and the
+Doppler shift still turns its approaching side bluish.
+
+Between the two horizons, some rays go off the Kerr--Schild chart. According to the extended Kerr
+spacetime, these rays come through the horizon of the other exterior, which the ingoing coordinates do not cover, and
+presumably from a \enquote{white hole}. We can tell these rays apart at launch. Along a ray $p_t$ and
+$p_\phi = x p_y - y p_x$ are constant, because the metric depends neither on $t$ nor on the angle around the $z$-axis,
+and the sign of $(r_+^2 + a^2)\,p_t + a\,p_\phi$ tells which of the two horizons the ray crosses. By default these
+pixels are painted black. We also added a mode that treats the other exterior as an exact mirror of our universe. The
+map $(t, \phi) \mapsto (-t, -\phi)$ of Boyer--Lindquist coordinates is an isometry of the region between the horizons
+that swaps the two exteriors. Composed with a time shift and a rotation, it fixes the camera's event, so it changes
+only the starting covector: $p_t$ and $p_\phi$ flip sign, and the radial component changes to match. The new ray comes
+from our exterior and is traced as usual. Keep in mind that this is not physical but rather a mathematical
+interpretation.
+
+\subsection{Kernel Optimization}\label{sec:kernel}
+Each GPU thread traces one ray at a time, and the 32 threads of a warp run in lockstep, so a warp is busy until its
+slowest ray ends. Rays need very different numbers of steps: in the benchmark scene (static camera at $r = 30$\,M,
+$a = 0.9$, $1920\times1080$ rays) the mean is 314 and the maximum 3439, and between the horizons the mean grows past
+1700. We worked on the following, measured on a Tesla V100 (Table~\ref{tab:speedup}).
+
+\paragraph{Assigning rays to threads.} Four kernels differ only in this assignment: \emph{naive} (one thread per
+pixel, so a warp is 32 pixels of a row), \emph{tiled} (a warp is an $8\times4$ tile, whose rays take more similar
+paths), \emph{persistent} (a fixed set of threads, where a lane whose ray has ended takes the next pixel; Aila \& Laine
+2009) and \emph{wavefront} (all rays advance a few steps per launch, and the finished ones are removed between
+launches; Laine et al.\ 2013). The step counts predict the fraction of useful lane-steps: 0.957 with rows and 0.984
+with tiles in the benchmark scene. With so little to recover, the bookkeeping of lane refill and compaction costs
+more than it saves: the tiled kernel is the fastest (76\,ms, against 82 for naive, 99 for persistent and 96 for
+wavefront, in FP32), on film frames too (Table~\ref{tab:kernels}).
+
+\paragraph{Arithmetic.} Each RK4 step evaluates the right-hand side of Hamilton's equations four times, so that
+function sets the cost of a step. We rewrote it to share three reciprocals instead of 17 divisions (a division costs
+many instructions on a GPU, more in FP64) and to compute the derivatives of $\vec{p}(l^\sharp)$ as one dot product
+per component. The formulas and the step counts did not change. A register cap per precision (80 registers per
+thread in FP32, 168 in FP64) then lets more warps reside on each SM: 1.07 and 1.10 times faster in a sweep of caps.
+Together they took the benchmark scene from 139 to 78\,ms in FP32 and from 339 to 158\,ms in FP64.
+
+\paragraph{Adaptive steps.} The step length limits the relative change of the position \emph{and} of the covector $p$
+in one step:
+\[h = \frac{\varepsilon}{\max\big(\|\vec{x}\,'\|/\|\vec{x}\|,\ \|\vec{p}\,'\|/\|\vec{p}\|\big)},\]
+where the prime is $d/d\lambda$. Far from the black hole, where space is nearly flat, the steps grow with the
+distance, and close to it they shrink. The
+$p$ term matters near the ergosurface: a ray with almost no energy at infinity turns around there with almost
+no spatial velocity, so a rule on the position alone allowed huge steps, which threw a few such rays out to the sky
+with large errors and showed as flickering pixels in the film.
+
+\paragraph{Exact early stops.} Between the horizons many rays never end on their own: traced backward, they creep
+toward a horizon branch that the coordinates do not cover, and stop only when their $p$ diverges. They made the
+long tail of the step distribution that kept the SMs underused at small $r$. No photon has an inner radial turning
+point between $r_+$ and the prograde circular photon orbit $r_{\text{ph}} = 2M\{1 + \cos[\tfrac23\arccos(-a/M)]\}$
+(Bardeen, Press \& Teukolsky 1972; we checked this numerically on Carter's radial potential), so a ray outside $r_+$,
+inside $r_{\text{ph}}$ and moving inward can only go on toward $r_+$. We stop it there, with the outcome it would
+reach. The image does not change (the accuracy study measures the same error with and without the stops), while at
+$r = 0.77$\,M the steps per ray fall from 1737 to 193 and the kernel time from 1659 to 213\,ms.
+
+\paragraph{Precision.} The same source compiles with the real type as \texttt{float} or \texttt{double}. FP32 is
+twice as fast on the V100, and about 40 times on GPUs with weak FP64 such as the A40. It matches FP64 to
+$10^{-5}$\,rad above $r \approx 0.1$\,M but fails closer to the ring, so the film switches to FP64 below
+$r = 0.15$\,M.
+
+\section{Results}\label{sec:results}
+Figure~\ref{fig:hero} shows the slab disk seen by a static camera, prograde and retrograde, and two moments of the
+free fall:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.245\textwidth]{figures/fig1_static_slab05.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/fig1_static_retro_slab05.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/fig1_fall_r2.320.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/fig1_mirror_r1.000.jpg}
+\caption{The semi-transparent slab disk ($H/r = 0.05$) around $a = 0.9$, each picture with its own exposure. From
+left to right: static camera at $r = 50$\,M, $75^\circ$ from the spin axis ($40^\circ$ field of view), with a
+prograde and a retrograde disk; the free fall (dropped from rest at $r = 8$\,M, $80^\circ$ from the spin axis;
+$110^\circ$ field of view) looking forward at the ISCO, $r = 2.32$\,M, and between the horizons at $r = 1.0$\,M,
+with the light from the other horizon traced into the mirror universe.}\label{fig:hero}
+\end{figure}
+
+In the film, the camera is dropped from rest at $r = 8$\,M, $80^\circ$ from the spin axis, and falls for about 88\,s at
+30 frames per second. It passes the ISCO, crosses the event horizon after about 77\,s, and the film ends just inside
+the inner horizon. Between the horizons few rays reach our sky: most of the rays traced backward head for the horizon
+of the other exterior, 80\,\% of them at $r = 1.33$\,M and 94\,\% at $r = 0.77$\,M. They are drawn black or traced into
+the mirror universe (Section~\ref{sec:visual}, Table~\ref{tab:fractions}).
+
+The renderer reproduces the exact results we could compare with: the size of the Schwarzschild shadow at every
+distance, the outline of the Kerr shadow, and the null condition $\mathcal{H} = 0$ along the rays
+(Table~\ref{tab:checks}). Against an FP64 reference with a 16 times smaller step, the FP64 image error falls by a factor of about 16 each time
+$\epsilon$ is halved, the fourth order of RK4. At the default $\epsilon = 0.01$ it is at most 0.06 of an 8-bit color
+level. FP32 changes 0.002\,\% of the pixels by more than one level (Figure~\ref{fig:workprec}).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{0.47\textwidth} l p{0.3\textwidth}}
+\toprule
+Check & Exact value & Measured\\
+\midrule
+Shadow radius, Schwarzschild, static camera at $r = 3.5$--100\,M (FP64) & Synge (1966) &
+  error $\le 2.9\times10^{-6}$\,rad, below one ray spacing at every $r$\\
+Kerr shadow width and height, static camera at 1000\,M, $a = 0.5$, 0.9, 0.998, $60^\circ$ and $90^\circ$ from the
+  spin axis (FP64) & Bardeen (1973) & within $1.5\times10^{-3}$ (relative); one pixel is $1.6\times10^{-3}$ of the width\\
+Null condition at the end of the sky and disk rays, benchmark scene & $\mathcal{H} = 0$ &
+  largest relative $|\mathcal{H}|$: FP32 $3.7\times10^{-5}$, FP64 $5.1\times10^{-9}$\\
+\bottomrule
+\end{tabular}
+\caption{Checks against exact results (Figure~\ref{fig:shadows} in Appendix~\ref{app:more}).}\label{tab:checks}
+\end{table}
+
+We did not get near real-time rendering. The best we get (far from the hole) is 67\,ms per frame in FP32, which is
+around 15 frames per second at 1080p (Table~\ref{tab:speedup}).
+
+% The numbers in the tables and figures below come from results/ (printed by write_up/make_figures.py, which also
+% makes the downscaled pictures in figures/).
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l rrrr rrrr}
+\toprule
+ & \multicolumn{4}{c}{FP32} & \multicolumn{4}{c}{FP64}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Scene & original & current & + stops & speed-up & original & current & + stops & speed-up\\
+\midrule
+bench, $r = 30$\,M        & 139  & 78   & 67  & 2.1$\times$  & 339  & 158  & 140 & 2.4$\times$\\
+film 300, $r = 7.80$\,M   & 574  & 352  & 310 & 1.9$\times$  & 1436 & 827  & 737 & 1.9$\times$\\
+film 2400, $r = 1.33$\,M  & 2486 & 1415 & 371 & 6.7$\times$  & 5857 & 2882 & 828 & 7.1$\times$\\
+film 2600, $r = 0.77$\,M  & 2940 & 1659 & 213 & 13.8$\times$ & 6899 & 3330 & 471 & 14.6$\times$\\
+\bottomrule
+\end{tabular}
+\caption{Kernel time per frame (ms) on a Tesla V100, tiled kernel, median of 3: the original code (commit
+1dd6ce9), the current code, and the current code with the exact early stops; speed-up = original / (+ stops).
+bench: static camera at $r = 30$\,M, $1920\times1080$ rays. film $n$: frame $n$ of the free fall,
+$3840\times2160$ rays, $\epsilon = 0.01$, $r_{\text{escape}} = 1000$\,M.}\label{tab:speedup}
+\end{table}
+
+The speed-up grows as the camera falls, because the exact early stops remove the long tail of steps between the
+horizons. With them, a 4K frame of the film costs between 212 and 431\,ms in FP32 all the way down to the inner
+horizon, 330\,ms on average (Figure~\ref{fig:filmprofile}). The same C++ code on 48 CPU cores takes 3364\,ms for the
+benchmark frame in FP64, 21 times the V100 (Table~\ref{tab:cpu}), and an A100 is about 1.6 times faster than the V100
+(Table~\ref{tab:kernels}). Across the scenes of Figure~\ref{fig:scenecost} (V100, FP32) the kernel time stays between
+64 and 118\,ms. It follows the number of steps per ray, which is largest for a spin close to 1, an edge-on view and a
+distant camera.
+
+Within the inner horizon there are numerical stability issues, and the frame time grows again (1340\,ms at
+$r = 0.54$\,M), because some rays stay near bound photon orbits and never end. The mathematical model is also strange
+there: the maximal extension of Kerr has infinitely many universes. The simulation works as expected outside the
+inner horizon, but not inside.
+
+\section{Conclusion}\label{sec:conclusion}
+We developed a fast black hole ray tracer for a freely falling observer. It handles most situations: a Kerr black
+hole of any mass and spin, and any starting position and (timelike) velocity of the observer, everywhere outside
+the inner horizon. The Cartesian Kerr--Schild form keeps the metric and its inverse regular across both horizons.
+Hamilton's equations turn each ray into seven ODEs with elementary right-hand sides and no Christoffel symbols. A
+parallel-transported frame orients the camera like a set of gyroscopes. The renderer reproduces the exact shadow
+sizes and converges at the fourth order of RK4, and on a V100 it renders a 4K frame of the fall in 0.2 to 0.4\,s,
+2 to 15 times faster than the first version of the code.
+
+The known limitations, documented by tests in the repository:
+\begin{itemize}
+\item From a camera between the horizons, most of the backward rays head for the horizon branch that the ingoing
+  chart does not cover (Section~\ref{sec:results}). They are stopped when their $p$ exceeds a bound and drawn black, or traced into the
+  mirror universe. The bound is a heuristic, although the escaped fraction does not depend on it.
+\item Inside the inner horizon, about 8\,\% of the rays (camera at $r = 0.3$\,M, $a = 0.9$) stay bound near stable
+  spherical photon orbits (Dokuchaev 2011) and never end. They are drawn black.
+\item FP32 fails below $r \approx 0.1$\,M, and a camera dropped off the equatorial plane turns around before it
+  reaches the ring singularity.
+\item The precession of the camera's frame has no independent check yet. Only its orthonormality, the transport of
+  $u$ and the Schwarzschild symmetry are tested.
+\item The disks are toy models (Appendix~\ref{app:disk}), and the temperature scale, exposure, glare and stars are
+  choices of look.
+\end{itemize}
+
+Given more time, we would try to develop ways of doing ray tracing within the inner horizon, and explore some other
+numerical integration methods. We may also try more physically accurate accretion disk models.
+
+Though most of the methods are old, we optimized the calculation well and leveraged modern SIMT accelerators, so the
+tracer could run on low-end hardware. This could give more people the chance to see a black hole with their own eyes.
+
+\section*{References}
+% One \item per source, author-year, with its DOI, in alphabetical order.
+\begin{reflist}
+\item Aila \& Laine (2009). Understanding the efficiency of ray traversal on GPUs. \textit{Proc.\ High-Performance
+      Graphics 2009}, 145--149. \doi{10.1145/1572769.1572792}
+\item Arnold (1989). \textit{Mathematical Methods of Classical Mechanics}, 2nd ed. Springer, New York.
+      \doi{10.1007/978-1-4757-2063-1}
+\item Bardeen (1973). Timelike and null geodesics in the Kerr metric. In C.~DeWitt \& B.~S.~DeWitt (eds.),
+      \textit{Black Holes (Les Houches 1972)}, Gordon and Breach, New York, 215--239. (No DOI.)
+\item Bardeen, Press \& Teukolsky (1972). Rotating black holes: locally nonrotating frames, energy extraction, and
+      scalar synchrotron radiation. \textit{Astrophys.\ J.}\ 178:347--369. \doi{10.1086/151796}
+\item Boyer \& Lindquist (1967). Maximal analytic extension of the Kerr metric. \textit{J.\ Math.\ Phys.}\
+      8:265--281. \doi{10.1063/1.1705193}
+\item Bronzwaer et al.\ (2018). RAPTOR I: time-dependent radiative transfer in arbitrary spacetimes.
+      \textit{Astron.\ Astrophys.}\ 613:A2. \doi{10.1051/0004-6361/201732149}
+\item Carter (1968). Global structure of the Kerr family of gravitational fields. \textit{Phys.\ Rev.}\
+      174:1559--1571. \doi{10.1103/PhysRev.174.1559}
+\item Carter (1971). Axisymmetric black hole has only two degrees of freedom. \textit{Phys.\ Rev.\ Lett.}\ 26:331--333.
+      \doi{10.1103/PhysRevLett.26.331}
+\item Chan, Medeiros, {\"O}zel \& Psaltis (2018). GRay2: a general purpose geodesic integrator for Kerr spacetimes.
+      \textit{Astrophys.\ J.}\ 867:59. \doi{10.3847/1538-4357/aadfe5}
+\item Dokuchaev (2011). Is there life inside black holes? \textit{Class.\ Quantum Grav.}\ 28:235015.
+      \doi{10.1088/0264-9381/28/23/235015}
+\item Ernst (1968). New formulation of the axially symmetric gravitational field problem. \textit{Phys.\ Rev.}\
+      167:1175--1178. \doi{10.1103/PhysRev.167.1175}
+\item Event Horizon Telescope Collaboration (2019). First M87 Event Horizon Telescope results. I. The shadow of
+      the supermassive black hole. \textit{Astrophys.\ J.\ Lett.}\ 875:L1. \doi{10.3847/2041-8213/ab0ec7}
+\item Event Horizon Telescope Collaboration (2022). First Sagittarius A* Event Horizon Telescope results. I. The
+      shadow of the supermassive black hole in the center of the Milky Way. \textit{Astrophys.\ J.\ Lett.}\
+      930:L12. \doi{10.3847/2041-8213/ac6674}
+\item Gralla \& Lupsasca (2020). Null geodesics of the Kerr exterior. \textit{Phys.\ Rev.\ D} 101:044032.
+      \doi{10.1103/PhysRevD.101.044032}
+\item Hairer, N{\o}rsett \& Wanner (1993). \textit{Solving Ordinary Differential Equations I: Nonstiff Problems}, 2nd ed.
+      Springer, Berlin. \doi{10.1007/978-3-540-78862-1}
+\item Hamilton \& Polhemus (2010). Stereoscopic visualization in curved spacetime: seeing deep inside a black hole.
+      \textit{New J.\ Phys.}\ 12:123027. \doi{10.1088/1367-2630/12/12/123027}
+\item Hawking (1972). Black holes in general relativity. \textit{Commun.\ Math.\ Phys.}\ 25:152--166.
+      \doi{10.1007/BF01877517}
+\item James, von Tunzelmann, Franklin \& Thorne (2015). Gravitational lensing by spinning black holes in
+      astrophysics, and in the movie \textit{Interstellar}. \textit{Class.\ Quantum Grav.}\ 32:065001.
+      \doi{10.1088/0264-9381/32/6/065001}
+\item Kerr (1963). Gravitational field of a spinning mass as an example of algebraically special metrics.
+      \textit{Phys.\ Rev.\ Lett.}\ 11:237--238. \doi{10.1103/PhysRevLett.11.237}
+\item Kerr \& Schild (1965). A new class of vacuum solutions of the Einstein field equations. Republished in
+      \textit{Gen.\ Relativ.\ Gravit.}\ 41:2485--2499 (2009). \doi{10.1007/s10714-009-0857-z}
+\item Laine, Karras \& Aila (2013). Megakernels considered harmful: wavefront path tracing on GPUs. \textit{Proc.\
+      High-Performance Graphics 2013}, 137--143. \doi{10.1145/2492045.2492060}
+\item Lindquist (1966). Relativistic transport theory. \textit{Ann.\ Phys.}\ 37:487--518.
+      \doi{10.1016/0003-4916(66)90207-7}
+\item Luminet (1979). Image of a spherical black hole with thin accretion disk. \textit{Astron.\ Astrophys.}\
+      75:228--235. (No DOI.)
+\item Novikov \& Thorne (1973). Astrophysics of black holes. In C.~DeWitt \& B.~S.~DeWitt (eds.),
+      \textit{Black Holes (Les Houches 1972)}, Gordon and Breach, New York, 343--450. (No DOI.)
+\item Page \& Thorne (1974). Disk-accretion onto a black hole. Time-averaged structure of accretion disk.
+      \textit{Astrophys.\ J.}\ 191:499--506. \doi{10.1086/152990}
+\item Pu, Yun, Younsi \& Yoon (2016). Odyssey: a public GPU-based code for general relativistic radiative transfer
+      in Kerr spacetime. \textit{Astrophys.\ J.}\ 820:105. \doi{10.3847/0004-637X/820/2/105}
+\item Reinhard, Stark, Shirley \& Ferwerda (2002). Photographic tone reproduction for digital images.
+      \textit{ACM Trans.\ Graph.}\ 21(3):267--276. \doi{10.1145/566654.566575}
+\item Robinson (1975). Uniqueness of the Kerr black hole. \textit{Phys.\ Rev.\ Lett.}\ 34:905--906.
+      \doi{10.1103/PhysRevLett.34.905}
+\item Schnittman (2024). NASA black hole visualization takes viewers beyond the brink. NASA Goddard Scientific
+      Visualization Studio, released 6 May 2024. \url{https://svs.gsfc.nasa.gov/14576}
+\item Synge (1966). The escape of photons from gravitationally intense stars. \textit{Mon.\ Not.\ R.\ Astron.\
+      Soc.}\ 131:463--466. \doi{10.1093/mnras/131.3.463}
+\item Wald (1984). \textit{General Relativity}. University of Chicago Press, Chicago.
+      \doi{10.7208/chicago/9780226870373.001.0001}
+\item Wyman, Sloan \& Shirley (2013). Simple analytic approximations to the CIE XYZ color matching functions.
+      \textit{J.\ Comput.\ Graph.\ Tech.}\ 2(2):1--11. \url{https://jcgt.org/published/0002/02/01/} (No DOI.)
+\end{reflist}
+
+\appendix
+\titleformat{\section}{\large\bfseries}{Appendix \thesection:}{0.4em}{}
+
+\section{Kerr Metric Derivation}\label{app:kerr}
+The Kerr metric solves the vacuum field equations, $\mathrm{Ric} = 0$, for a spacetime that is stationary, symmetric
+under rotations about an axis (an $SO(2)$ symmetry), and asymptotically flat. Stationarity and the $SO(2)$ symmetry
+mean that there are two commuting Killing fields, $\partial_t$ and $\partial_\phi$ in coordinates adapted to them. The
+metric components then depend on neither $t$ nor $\phi$, and neither does the Hamiltonian of
+Section~\ref{sec:hamilton}, so Hamilton's equations give $dp_t/d\lambda = dp_\phi/d\lambda = 0$ along every geodesic.
+The energy $-p_t$ and the angular momentum about the spin axis $p_\phi$ are conserved for free. We use both, in
+Sections~\ref{sec:optics} and~\ref{sec:visual}.
+
+These assumptions describe a black hole that has settled down after its formation, and they are less restrictive than
+they look. A stationary rotating black hole is automatically axisymmetric (Hawking 1972), and the uniqueness theorems
+(Carter 1971; Robinson 1975) show that the Kerr family is the only stationary, asymptotically flat vacuum black hole.
+Here we construct it, following Ernst (1968), in four steps. The first two are standard reductions that we state with
+references (Wald 1984, \S7.1), and the last two we carry out. We keep the usual notation of this derivation, so $f$,
+$\gamma$, $\psi$, $\sigma$, $x$, $y$ and $p$ in this appendix are not the quantities of the same names in the main
+text.
+
+\subsection{The symmetries fix the form of the metric}
+The orbits of the two Killing fields are 2-dimensional surfaces, with $t \in \mathbb{R}$ and $\phi \in S^1$. In
+vacuum, and because $\partial_\phi$ vanishes on the axis, the 2-planes orthogonal to the orbits are integrable (Wald
+1984, Theorem 7.1.1). So the metric splits into a block on the orbits and a 2-metric $h$ on the orthogonal surfaces,
+and all its components depend only on the two coordinates of those surfaces. Let $\rho = \sqrt{-\det g_{AB}}$, with
+$A, B \in \{t, \phi\}$, be the area density of the orbits. The field equations make $\rho$ harmonic for $h$, so it has
+a harmonic conjugate $z$, and $(\rho, z)$ are isothermal coordinates: $h$ is conformal to $d\rho^2 + dz^2$. Writing
+the orbit block with two functions $f$ and $\omega$, and the conformal factor as $e^{2\gamma}/f$, gives the
+Weyl--Lewis--Papapetrou form
+\[ds^2 = -f\,(dt - \omega\,d\phi)^2 + f^{-1}\big[e^{2\gamma}(d\rho^2 + dz^2) + \rho^2\,d\phi^2\big],\]
+with $f$, $\omega$ and $\gamma$ functions of $\rho$ and $z$. Its orbit block has determinant $-\rho^2$, as it should.
+
+\subsection{The field equations become one complex equation}
+For this metric, $\mathrm{Ric} = 0$ gives two second-order equations for $f$ and $\omega$, and two first-order
+equations that determine $\gamma$ by a line integral once $f$ and $\omega$ are known (Wald 1984, \S7.1). With $\nabla$
+the gradient of flat $\mathbb{R}^3$ in cylindrical coordinates $(\rho, z, \phi)$, acting on functions of $\rho$ and
+$z$, the first two read
+\[f\,\nabla^2 f = |\nabla f|^2 - \rho^{-2} f^4\,|\nabla\omega|^2,\qquad \nabla\cdot\big(\rho^{-2} f^2\,\nabla\omega\big) = 0.\]
+The second equation says that the vector field $\rho^{-2} f^2\,\nabla\omega$ is divergence-free. Like a stream function
+in fluid mechanics, there is then a twist potential $\psi$ with
+\[f^2\,\partial_\rho\omega = \rho\,\partial_z\psi,\qquad f^2\,\partial_z\omega = -\rho\,\partial_\rho\psi.\]
+In terms of $\psi$, $\rho^{-2} f^4\,|\nabla\omega|^2 = |\nabla\psi|^2$, and the condition that $\omega$ exists,
+$\partial_z\partial_\rho\omega = \partial_\rho\partial_z\omega$, becomes $\nabla\cdot(f^{-2}\,\nabla\psi) = 0$. So
+\[f\,\nabla^2 f = |\nabla f|^2 - |\nabla\psi|^2,\qquad f\,\nabla^2\psi = 2\,\nabla f\cdot\nabla\psi,\]
+which are the real and imaginary parts of the Ernst equation for the complex potential $\mathcal{E} = f + i\psi$:
+\[(\mathrm{Re}\,\mathcal{E})\,\nabla^2\mathcal{E} = \nabla\mathcal{E}\cdot\nabla\mathcal{E}.\]
+
+\subsection{The simplest solution}
+Prolate spheroidal coordinates $x \ge 1$, $-1 \le y \le 1$, with a constant $\sigma > 0$,
+\[\rho = \sigma\sqrt{(x^2 - 1)(1 - y^2)},\qquad z = \sigma x y,\]
+suit the problem. For functions of $x$ and $y$,
+\[\nabla^2 F = \frac{\partial_x\big((x^2-1)\,\partial_x F\big) + \partial_y\big((1-y^2)\,\partial_y F\big)}{\sigma^2(x^2 - y^2)},\qquad
+  \nabla F\cdot\nabla G = \frac{(x^2-1)\,\partial_x F\,\partial_x G + (1-y^2)\,\partial_y F\,\partial_y G}{\sigma^2(x^2 - y^2)}.\]
+Substituting $\mathcal{E} = (\xi - 1)/(\xi + 1)$ turns the Ernst equation into
+\[(\xi\bar\xi - 1)\,\nabla^2\xi = 2\,\bar\xi\,\nabla\xi\cdot\nabla\xi.\]
+We try the simplest function, a linear one: $\xi = px + iqy$ with real constants $p$ and $q$. The numerator of
+$\nabla^2\xi$ is $2(px - iqy) = 2\bar\xi$, and that of $\nabla\xi\cdot\nabla\xi$ is $p^2(x^2 - 1) - q^2(1 - y^2)$. So
+the equation holds exactly when $p^2 + q^2 = 1$, since then both sides equal $2\bar\xi\,(p^2x^2 + q^2y^2 - 1)$ over
+$\sigma^2(x^2 - y^2)$. We name the constants $\sigma = pM$ and $q = a/M$, so that $\sigma^2 = M^2 - a^2$, which needs
+$|a| \le M$. For $a = 0$ this is the Schwarzschild solution, and in general it is Kerr. The real and imaginary parts
+of $\mathcal{E}$ are
+\[f = \frac{p^2x^2 + q^2y^2 - 1}{(px + 1)^2 + q^2y^2},\qquad \psi = \frac{2qy}{(px + 1)^2 + q^2y^2},\]
+and the line integrals for $\omega$ and $\gamma$, with $\omega$ and $\gamma$ vanishing on the axis and at infinity,
+give
+\[\omega = -\frac{2a\,(1 - y^2)(px + 1)}{p^2x^2 + q^2y^2 - 1},\qquad e^{2\gamma} = \frac{p^2x^2 + q^2y^2 - 1}{p^2(x^2 - y^2)}.\]
+
+\subsection{Back to Boyer--Lindquist coordinates}
+Finally we set $\sigma x = r - M$ and $y = \cos\theta$. Then $x = 1$ is $r = M + \sigma = r_+$: the Weyl coordinates
+cover the region outside the outer horizon, which appears as the segment $\rho = 0$, $|z| \le \sigma$. With $\Sigma$
+and $\Delta$ as in Section~\ref{sec:ks},
+\[\rho = \sqrt{\Delta}\,\sin\theta,\qquad z = (r - M)\cos\theta,\qquad (px + 1)^2 + q^2y^2 = \frac{\Sigma}{M^2},\]
+\[p^2x^2 + q^2y^2 - 1 = \frac{\Delta - a^2\sin^2\theta}{M^2},\qquad \sigma^2(x^2 - y^2) = \Delta + (M^2 - a^2)\sin^2\theta,\]
+and the Ernst potential becomes simply $\mathcal{E} = 1 - 2M/(r + ia\cos\theta)$. Now we read off the metric. First,
+$g_{tt} = -f = -(1 - 2Mr/\Sigma)$ and $g_{t\phi} = f\omega = -2Mar\sin^2\theta/\Sigma$. Next,
+$d\rho^2 + dz^2 = \big(\Delta + (M^2 - a^2)\sin^2\theta\big)\big(dr^2/\Delta + d\theta^2\big)$, so the conformal
+factor gives $f^{-1}e^{2\gamma}(d\rho^2 + dz^2) = \Sigma\,(dr^2/\Delta + d\theta^2)$. Finally, $g_{\phi\phi}$ follows
+from $g_{tt}\,g_{\phi\phi} - g_{t\phi}^2 = -\rho^2 = -\Delta\sin^2\theta$. Together this is the Boyer--Lindquist form
+of Section~\ref{sec:ks}. Far from the hole $g_{tt} \approx -(1 - 2M/r)$ and $g_{t\phi} \approx -2Ma\sin^2\theta/r$,
+which identifies $M$ as the mass and $J = Ma$ as the angular momentum. The formula also makes sense for $r < r_+$, and
+Section~\ref{sec:ks} removes its remaining coordinate singularities at the horizons.
+
+\section{Accretion Disk Modeling}\label{app:disk}
+The gas moves on circular orbits in the equatorial plane, $u = u^t(\partial_t + \Omega\,\partial_\phi)$ with
+\[\Omega = \frac{s}{r^{3/2} + s\,a}\qquad(\text{in units } M = 1),\]
+where $s = +1$ for a disk turning with the hole (prograde) and $s = -1$ for one turning against it (retrograde). These
+orbits are the circular timelike geodesics of the Hamiltonian of Section~\ref{sec:hamilton}, and $u^t$ follows from
+$g(u, u) = -1$. They exist down to the innermost stable circular orbit (ISCO; Bardeen, Press \& Teukolsky 1972), where
+they become unstable: there the effective potential $V(r)$ of the radial motion has $dV/dr = d^2V/dr^2 = 0$. The
+disk starts at the ISCO. For $a = 0.9$ this is 2.32\,M if prograde and 8.72\,M if retrograde, and as the spin grows
+from 0 to 0.998 the prograde ISCO moves in from 6\,M to 1.24\,M (Figure~\ref{fig:gallery}).
+
+\paragraph{Temperature and color.} The temperature $T(r)$ is that of the Novikov--Thorne disk: conservation of rest
+mass, energy and angular momentum fixes the flux $F(r)$ that leaves each face, zero at the ISCO (Page \& Thorne 1974),
+and the gas radiates it as a blackbody, $F = \sigma T^4$ with $\sigma$ the Stefan--Boltzmann constant. We keep the
+shape of $T(r)$ and choose its scale (Section~\ref{sec:visual}). Light emitted with frequency ratio $\mathcal{D}$
+reaches the camera as a blackbody at temperature $\mathcal{D}\,T$ (Section~\ref{sec:optics}). We turn that spectrum
+into a color with the CIE color-matching functions (Wyman, Sloan \& Shirley 2013), sRGB and a tone map (Reinhard et
+al.\ 2002).
+
+\paragraph{Shapes.} The gas has one of two shapes:
+\begin{itemize}
+\item An \emph{opaque sheet} of zero thickness at $z = 0$. A ray ends where it first crosses the plane between the
+  inner and outer radii, and the crossing is located inside the RK4 step by regula falsi.
+\item A \emph{semi-transparent slab}: a layer of gas with a Gaussian vertical profile of thickness $H$, a few percent
+  of $r$. It is very opaque near the inner edge (vertical optical depth about 100) and thinner outward, with soft
+  inner and outer edges. The absorption is gray (the same at all frequencies), and by Kirchhoff's law the gas emits as
+  a blackbody. Traced backward, the ray adds up the blackbody light emitted along each step, dimmed by the gas in front
+  of it, and finally the sky behind the slab. The optical depth of each step is integrated exactly along its chord. A
+  very opaque slab gives back the sheet, and a thin one lets the gas behind it show through.
+\end{itemize}
+Both are toy models: gray absorption, no scattering, no gas inside the ISCO, the same temperature at every height.
+The hot, thick and optically thin flow around Sgr~A* would need a volumetric emission model instead.
+Figure~\ref{fig:gallery} shows the opaque sheet for four spins, and Figure~\ref{fig:disks} compares the sheet with two
+slabs, prograde and retrograde.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.245\textwidth]{figures/gallery_a0_incl85.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/gallery_a0.5_incl85.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/gallery_a0.9_incl85.jpg}\hfill
+\includegraphics[width=0.245\textwidth]{figures/gallery_a0.998_incl85.jpg}
+\caption{Static camera at $r = 50$\,M, $85^\circ$ from the spin axis, opaque sheet from the ISCO to 16\,M; spin
+$a = 0$, 0.5, 0.9 and 0.998 from left to right. Each panel has its own exposure, so brightness does not compare
+between panels.}\label{fig:gallery}
+\end{figure}
+
+% Figures and tables of appendices B and C. Numbers from results/ (printed by write_up/make_figures.py).
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/disks_grid_auto.jpg}
+\caption{The disk models around $a = 0.9$, static camera at $r = 50$\,M, $75^\circ$ from the spin axis, $40^\circ$
+field of view. Top: prograde disk; bottom: retrograde disk (its inner edge is its ISCO, 8.7\,M). Left to right:
+the opaque sheet (zero thickness); the semi-transparent slab with $H/r = 0.02$ and $0.05$ (gas to 40\,M). Colors:
+a blackbody at $\mathcal{D}\,T(r)$, with $T(r)$ of a Novikov--Thorne disk (Novikov \& Thorne 1973; Page \& Thorne 1974)
+and the same temperature scale for all panels; each panel with its own exposure.}\label{fig:disks}
+\end{figure}
+
+\section{More Simulation Results}\label{app:more}
+This appendix collects the figures and tables behind the numbers quoted in Sections~\ref{sec:kernel}
+and~\ref{sec:results}.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=5.6cm]{figures/synge.png}\hfill
+\includegraphics[height=5.6cm]{figures/bardeen.png}
+\caption{Left: angular radius of the Schwarzschild shadow seen by a static camera, ray traced (FP64,
+$\epsilon = 0.005$, a row of 200\,001 rays through the center) against Synge (1966),
+$\sin\alpha = \sqrt{27}\,\sqrt{1 - 2/r}\,/\,r$. Right: the Kerr shadow for a static camera at $D = 1000$\,M
+($1024\times1024$ rays, FP64) against Bardeen's (1973) outline for a distant observer, shifted sideways to fit (at
+most 0.01\,M, below one pixel).}\label{fig:shadows}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/work_precision.png}
+\caption{Accuracy against cost (V100): image error (99.9th percentile, in levels of 8-bit color, against an FP64
+reference with $\epsilon = 0.000625$ and $r_{\text{escape}} = 10^4$\,M) against kernel time, for FP64 with
+$\epsilon = 0.02$ to 0.00125 and FP32 with $\epsilon = 0.02$ to 0.005; the diamonds add the exact early stops at
+$\epsilon = 0.01$ (same image). Points with zero error are not drawn.}\label{fig:workprec}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l rr rr}
+\toprule
+ & \multicolumn{2}{c}{V100} & \multicolumn{2}{c}{A100}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Kernel & FP32 & FP64 & FP32 & FP64\\
+\midrule
+naive      & 287 & 707 & 172 & 407\\
+tiled      & 258 & 581 & 157 & 359\\
+persistent & 376 & 786 & 192 & 430\\
+wavefront  & 291 & 654 & 175 & 393\\
+\bottomrule
+\end{tabular}
+\caption{Kernel time per frame (ms) of the four kernels, mean over film frames 300, 2400, 2500 and 2600
+($3840\times2160$ rays, the film's settings: $\epsilon = 0.02$ outside the horizon and 0.01 inside,
+$r_{\text{escape}} = 300$\,M), median of 3, on a Tesla V100-PCIE-16GB and an A100-PCIE-40GB.}\label{tab:kernels}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l l rr}
+\toprule
+Device & Precision & ms per frame & Mrays/s\\
+\midrule
+CPU, 8 threads  & FP64 & 16827 & 0.123\\
+CPU, 48 threads & FP64 & 3364  & 0.616\\
+V100, tiled kernel & FP64 & 158 & 13.15\\
+V100, tiled kernel & FP32 & 76  & 27.15\\
+\bottomrule
+\end{tabular}
+\caption{The benchmark scene ($1920\times1080$ rays, $a = 0.9$, static camera at $r = 30$\,M, $80^\circ$ from the
+spin axis, thin disk, $\epsilon = 0.01$) with the same C++ ray code on the CPU (OpenMP; measured on 2026-11-29 and
+not rerun) and on the GPU (CUDA).}\label{tab:cpu}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/scene_cost.png}
+\caption{Kernel time per frame against the scene (tiled kernel, $1920\times1080$ rays, static camera, thin disk to
+25\,M, $45^\circ$ field of view, median of 3), one parameter at a time around $a = 0.9$, $r = 30$\,M,
+$80^\circ$ from the spin axis, on the V100 and A100 in FP32 and FP64. Bottom: the SIMT efficiency predicted from
+the step counts, for warps along rows and as $8\times4$ tiles.}\label{fig:scenecost}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/film_profile.png}
+\caption{Kernel time of every 50th frame of the free-fall film (FP32, $3840\times2160$ rays, V100, $\epsilon = 0.01$,
+$r_{\text{escape}} = 1000$\,M): the original code, the current code, and the current code with the exact early
+stops. The dashed line marks the crossing of the event horizon.}\label{fig:filmprofile}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{c cc}
+\toprule
+$r$ (M) & drawn black & mirror universe\\
+\midrule
+1.3 & 0.01 / 0.81 / 0.18 & 0.02 / 0.79 / 0.19\\
+1.0 & 0.00 / 0.89 / 0.11 & 0.10 / 0.68 / 0.22\\
+0.7 & 0.00 / 0.95 / 0.05 & 0.17 / 0.47 / 0.36\\
+\bottomrule
+\end{tabular}
+\caption{Fractions of the rays (escaped / beyond the chart / disk) in the forward stills of the free fall between
+the horizons, with the light from the other horizon drawn black or traced into the mirror universe.}\label{tab:fractions}
+\end{table}
+
+\end{document}
