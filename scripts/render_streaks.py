@@ -42,6 +42,8 @@ def main():
     p.add_argument("--sweep", action="store_true", help="the camera circles once through both poles")
     p.add_argument("--frames", default=None, help="render only frames START:END (a test)")
     p.add_argument("--streaks", type=float, default=0.8, help="streak contrast (sigma of the log flux; 0 = smooth)")
+    p.add_argument("--streak-style", choices=("fine", "knots"), default="fine",
+                   help="fine hairlines, or thick separate knots (try --streaks 1.6 --streak-period 40 --slab-h 0.01)")
     p.add_argument("--streak-density", type=float, default=0.5)
     p.add_argument("--streak-period", type=float, default=100.0, help="life of a pattern layer (M)")
     p.add_argument("--r-out", type=float, default=25.0, help="gas only inside this radius (M)")
@@ -82,7 +84,7 @@ def main():
                                   r_escape=max(300.0, 2.0 * args.r))  # 300 M (no visible change against 1e4)
         return cam, params, t, incl
 
-    film = Film(size=(W, H), ssaa=args.ssaa, precision=args.precision)
+    film = Film(size=(W, H), ssaa=args.ssaa, precision=args.precision, streak_style=args.streak_style)
     print(f"tracing on {film.tracer.device_name}, {film.tracer.precision.name}")
     video = out / "streaks.mp4"
     enc = open_encoder(video, (W, H), args.fps)
@@ -107,7 +109,8 @@ def main():
     print(f"wrote {video}; non-finite samples replaced by black: {film.nonfinite}")
 
     if args.stills != "none":
-        big = Film(size=(3840, 2160), ssaa=2, precision=args.precision, star_texture=film.tex)
+        big = Film(size=(3840, 2160), ssaa=2, precision=args.precision, star_texture=film.tex,
+                   streak_style=args.streak_style)
         for k in (int(x) for x in args.stills.split(",")):
             cam, params, t, incl = camera_and_params(k, big)
             fields, ms = big.trace(cam, params, unit=unit)

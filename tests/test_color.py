@@ -108,3 +108,53 @@ def test_physical_image_keeps_non_disk_pixels():
     assert (img[0, 0] == 0).all()                                   # horizon black
     assert (img[0, 2] == [255, 0, 255]).all()                       # failure magenta
     assert np.abs(img[0, 1].astype(int) - dbg[0, 1] * 0.5).max() <= 1  # sky dimmed
+
+
+# Camera looks (color.Look, graded_tone_map, white_balance_factor, retemper)
+def test_physical_look_is_the_plain_tone_map():
+    rng = np.random.default_rng(3)
+    xyz = color.blackbody_xyz(rng.uniform(1500.0, 20000.0, 200)) * rng.uniform(0.01, 30.0, 200)[:, None]
+    assert np.array_equal(color.graded_tone_map(xyz, 2.0, -0.5, color.LOOKS["physical"]), color.tone_map(xyz, 2.0, -0.5))
+
+
+def _chroma(rgb):
+    return rgb / rgb.sum(axis=-1, keepdims=True)
+
+
+def test_retemper_is_a_global_doppler_shift():
+    """Recolouring with factor k turns the colour of a blackbody at T into the colour of the blackbody at k T (the colour
+    change of a Doppler shift by k), at the same luminance; colours stay on the blackbody locus."""
+    T = np.array([2500.0, 3500.0, 6000.0, 15000.0, 40000.0])
+    rgb = color.blackbody_xyz(T) @ color.XYZ_TO_SRGB.T
+    assert 10 ** color.observed_log_t(np.maximum(rgb, 0)) == pytest.approx(T, rel=0.01)
+    for k in (0.6, 1.5):
+        got = color.retemper(np.maximum(rgb, 0), k)
+        want = np.maximum(color.blackbody_xyz(k * T) @ color.XYZ_TO_SRGB.T, 0)
+        assert np.abs(_chroma(got) - _chroma(want)).max() < 2e-3
+        assert got @ color.LUMA == pytest.approx(np.maximum(rgb, 0) @ color.LUMA, rel=2e-3)
+
+
+def test_white_balance_moves_the_average_onto_the_target_and_keeps_the_shifts():
+    """A frame of one blackbody (3000 K) is balanced onto the target (4500 K): k = 1.5. In a frame of Doppler-shifted
+    blackbodies the log-average temperature lands on the target and the order of the colours is kept."""
+    one = color.blackbody_xyz(np.full(50, 3000.0))
+    assert color.white_balance_factor(one, 4500.0) == pytest.approx(1.5, rel=0.01)
+    shifts = np.geomspace(0.5, 2.0, 21)                      # g of the gas toward the camera, at 3500 K
+    xyz = color.blackbody_xyz(3500.0 * shifts)
+    k = color.white_balance_factor(xyz, 4500.0)
+    assert k == pytest.approx(4500.0 / 3500.0, rel=0.01)
+    rgb = color.retemper(np.maximum(xyz @ color.XYZ_TO_SRGB.T, 0), k)
+    lt = color.observed_log_t(rgb)
+    assert np.all(np.diff(lt) > 0)                           # the blueshifted gas stays bluer, the redshifted redder
+    assert 10 ** lt.mean() == pytest.approx(4500.0, rel=0.02)
+    assert color.white_balance_factor(np.zeros((0, 3)), 4500.0) is None
+
+
+def test_vivid_look_is_bounded_and_monotonic():
+    """Display values in [0, 1]; a colour made brighter never gets darker in any channel."""
+    vivid = color.LOOKS["vivid"]
+    for T in (1500.0, 3500.0, 9000.0):
+        xyz = color.blackbody_xyz(np.array([T]))[0] * np.geomspace(1e-4, 1e4, 400)[:, None]
+        out = color.graded_tone_map(xyz, 1.0, 0.0, vivid, balance=1.4)
+        assert out.min() >= 0.0 and out.max() <= 1.0
+        assert np.all(np.diff(out, axis=0) >= -1e-6)          # float32

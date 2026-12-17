@@ -42,11 +42,14 @@ SEAM_RGB = (0.15, 0.85, 1.0)   # the mirror universe's edge (linear RGB, display
 
 class Film:
     def __init__(self, size=(1920, 1080), ssaa=2, precision=None, kernel="tiled",
-                 star_width=16384, seed=7, star_texture=None, glare=((0.10, 3.0), (0.08, 14.0))):
+                 star_width=16384, seed=7, star_texture=None, glare=((0.10, 3.0), (0.08, 14.0)),
+                 streak_style="fine", look="physical"):
         """size: output (width, height); ssaa: samples per pixel side (rays = size * ssaa^2);
         precision: of the kernels (gpu.resolve_precision); star_texture: a CuPy texture to share
         between Films, else built here; glare: ((weight, sigma in pixels at 1080p), ...) of the
-        blurred copies added back."""
+        blurred copies added back; streak_style: the look of the streaks (streaks.STYLES), sent to
+        the tracer of each frame that has streaks; look: the camera's response (color.Look or a name in
+        color.LOOKS; with white balance, pass each frame's factor: white_balance and WhiteBalanceFilter)."""
         import cupy as cp
 
         self.cp = cp
@@ -55,6 +58,8 @@ class Film:
         self.kernel = kernel
         self.tracer = gpu.tracer(precision)
         self.glare = glare
+        self.streak_style = streak_style
+        self.look = color.LOOKS[look] if isinstance(look, str) else look
         self.tex = star_texture if star_texture is not None else cp.asarray(stars.make_star_texture(star_width, seed=seed))
         rng = np.random.default_rng(1)
         # triangular noise in 8-bit units (-1, 1), larger than the frame so that each frame can use a random crop
@@ -85,8 +90,10 @@ class Film:
         if params.disk_on and params.disk_mode == 1:
             if unit is None:
                 raise ValueError("the slab disk needs the temperature scale: trace(..., unit=...)")
-            tracer.set_slab_tables(disk_model.kernel_temperature_table(
-                params.a * params.disk_sense, unit, params.disk_r_in, params.disk_r_out))   # the disk spin
+            temp, plunge = disk_model.slab_tables(params, unit)
+            tracer.set_slab_tables(temp, plunge_table=plunge)
+            if params.streak_amp > 0:
+                tracer.set_streak_style(self.streak_style)
         self.last_cam = cam
         return tracer.trace_fields(cam, params, self.kernel)
 
@@ -122,6 +129,21 @@ class Film:
         v = y[lit][::7].astype(cp.float64)
         v = v[v > floor * float(cp.percentile(v, 99.9))]
         return float(cp.percentile(v, percentile)) / target
+
+    def white_balance(self, fields, floor=1e-3):
+        """White-balance factor of this frame for self.look (color.white_balance_factor) from the lit samples of a
+        slab frame (the same samples as auto_exposure_slab); None if the look has none or nothing is lit.
+        Use WhiteBalanceFilter to follow it smoothly in time."""
+        if self.look.white_balance is None:
+            return None
+        cp = self.cp
+        y = fields["acc_y"]
+        lit = y > 0
+        if int(lit.sum()) < 1000:
+            return None
+        xyz = cp.stack([fields["acc_x"][lit][::7], y[lit][::7], fields["acc_z"][lit][::7]], axis=-1).astype(cp.float64)
+        xyz = xyz[xyz[:, 1] > floor * float(cp.percentile(xyz[:, 1], 99.9))]
+        return color.white_balance_factor(xyz, self.look.white_balance)
 
     def sky_g(self, cam, rows, cols, mirrored=None):
         """g = nu_camera / nu_at_infinity = 1 / p_t of the rays of the pixels (rows, cols) of
@@ -169,7 +191,7 @@ class Film:
         return cp.maximum(line, side).astype(cp.float32)
 
     def shade_linear(self, fields, a, t_unit, y_ref, exposure=0.0, sky_gain=1.0, cam=None,
-                     slab=False, failed_black=False, mirror_seam=None):
+                     slab=False, failed_black=False, mirror_seam=None, balance=None):
         """Linear RGB (H*ssaa, W*ssaa, 3) float32 of every sample.
 
         a: the disk spin (disk_model.disk_spin: minus the spin for a retrograde disk); it only sets the
@@ -179,21 +201,26 @@ class Film:
         Doppler shift (None and no last camera: unshifted). slab: the fields come from the slab disk
         (disk_mode 1). failed_black: rays that ran out of steps or failed numerically are black
         instead of magenta (for cameras inside the horizon, where some rays never end). mirror_seam: the spin of
-        the hole to draw the line around the mirror universe (camera between the horizons), or None."""
+        the hole to draw the line around the mirror universe (camera between the horizons), or None. balance: the
+        white balance factor of this frame for self.look (white_balance; None: none)."""
         cp = self.cp
         cam = self.last_cam if cam is None else cam
         status = fields["status"]
         sky = status == ESCAPED
         if slab:
-            xyz = cp.stack([fields["acc_x"], fields["acc_y"], fields["acc_z"]], axis=-1).astype(cp.float64)
-            img = color.tone_map(xyz, y_ref, exposure, encode=False).astype(cp.float32)
-            del xyz
+            if self.look.physical and balance is None:
+                xyz = cp.stack([fields["acc_x"], fields["acc_y"], fields["acc_z"]], axis=-1).astype(cp.float64)
+                img = color.tone_map(xyz, y_ref, exposure, encode=False).astype(cp.float32)
+                del xyz
+            else:                                                      # a camera look: one fused kernel (color.py)
+                img = color.graded_tone_map_gpu(fields["acc_x"], fields["acc_y"], fields["acc_z"], y_ref, exposure,
+                                                self.look, balance)
         else:
             img = cp.zeros(status.shape + (3,), dtype=cp.float32)
             disk = status == DISK
             if disk.any():
                 xyz = self._disk_xyz(fields, disk, a, t_unit)
-                img[disk] = color.tone_map(xyz, y_ref, exposure, encode=False).astype(cp.float32)
+                img[disk] = color.graded_tone_map(xyz, y_ref, exposure, self.look, balance, encode=False).astype(cp.float32)
         if sky.any():
             theta = fields["sky_theta"][sky].astype(cp.float64)
             phi = fields["sky_phi"][sky].astype(cp.float64)
@@ -248,10 +275,10 @@ class Film:
         return cp.asnumpy(cp.clip(cp.rint(v), 0, 255).astype(cp.uint8))
 
     def frame(self, fields, a, t_unit, y_ref, exposure=0.0, sky_gain=1.0, glare=True, cam=None,
-              slab=False, failed_black=False, mirror_seam=None):
+              slab=False, failed_black=False, mirror_seam=None, balance=None):
         """The finished frame (H, W, 3) uint8 on the host."""
         img = self.downsample(self.shade_linear(fields, a, t_unit, y_ref, exposure, sky_gain, cam, slab, failed_black,
-                                                mirror_seam))
+                                                mirror_seam, balance))
         if glare:
             img = self.add_glare(img)
         return self.to_uint8(img)
@@ -286,3 +313,22 @@ class ExposureFilter:
         """Brightness factor of the (display-referred) stars relative to the first frame's exposure:
         when the exposure goes down for a bright scene, the stars fade with it."""
         return float(np.clip(np.exp(self.log_y0 - self.log_y), lo, hi))
+
+
+class WhiteBalanceFilter:
+    """Automatic white balance that follows the scene smoothly, like ExposureFilter: the log of the factor
+    (film.white_balance) is low-pass filtered with a time constant of `tau_s` seconds of film.
+
+        wb = WhiteBalanceFilter(fps=30)
+        balance = wb.update(film.white_balance(fields))   # once per frame, in order; None until a frame is lit"""
+
+    def __init__(self, fps, tau_s=0.8):
+        self.alpha = 1.0 - np.exp(-1.0 / (fps * tau_s))
+        self.log_g = None
+
+    def update(self, g_new):
+        """The filtered factor after seeing g_new (None: nothing lit or no white balance, keep the last one)."""
+        if g_new is not None:
+            lg = np.log(np.asarray(g_new, dtype=float))
+            self.log_g = lg if self.log_g is None else self.log_g + self.alpha * (lg - self.log_g)
+        return None if self.log_g is None else (float(np.exp(self.log_g)) if np.ndim(self.log_g) == 0 else np.exp(self.log_g))

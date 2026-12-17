@@ -77,7 +77,10 @@ HD int trace_step(State& s, real pt, const TraceParams& tp, RayResult& res)
     //     (Carter's radial potential, checked numerically), so the ray can only creep on toward r_+ (camera outside:
     //     the horizon test; inside: the past horizon, beyond the chart). The sign of dr: from
     //     |x|^2 = r^2 + a^2 - a^2 z^2 / r^2, dr ~ r^2 (x . dx) + a^2 z dz (the factor is positive).
-    if (r < tp.r_fall && r > real(1) + sqrt(real(1) - a * a)) {
+    //     With the plunging region there is gas below r_fall: only where it is colder than 200 K (it cools inward,
+    //     plunge_beta > 0), so that even blueshifted 2x it gives no visible light (blackbody_xyz: none below 400 K).
+    if (r < tp.r_fall && r > real(1) + sqrt(real(1) - a * a) &&
+        (tp.plunge_r <= real(0) || slab_temperature(tp, r) < real(200))) {
         State d = ks_rhs(s, pt, a);
         if (r * r * dot(s.pos, d.pos) + a * a * s.pos.z * d.pos.z < 0) {
             res.status = tp.fall_status;

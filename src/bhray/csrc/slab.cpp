@@ -10,6 +10,7 @@
 BH_TABLE float bh_temp_lut[BH_N_TEMP];
 BH_TABLE float bh_xyz_lut[3 * BH_N_XYZ];
 BH_TABLE float bh_streak_lut[BH_STREAK_NU * BH_STREAK_NPSI];   // streaks (slab.h), row-major [ln r][psi]
+BH_TABLE float bh_plunge_lut[4 * BH_N_PLUNGE];                 // the plunging region (slab.h)
 
 // Linear interpolation in a table of n entries; x in [0, 1] spans the whole table.
 HD real table_lerp(const float* tab, int n, real x, int stride, int comp)
@@ -29,12 +30,32 @@ HD real slab_height(const TraceParams& tp, real r)
     return h;
 }
 
-HD real slab_tau_at(const TraceParams& tp, real r)
+// The plunging region (slab.h): is there plunging gas at r, and where r is in its table.
+HD bool in_plunge(const TraceParams& tp, real r) { return tp.plunge_r > real(0) && r < tp.disk_r_in; }
+
+HD real plunge_x(const TraceParams& tp, real r)
 {
-    real tau = tp.slab_tau * pow(r / tp.disk_r_in, -tp.slab_slope);
+    real x = log(r / tp.plunge_r) / log(tp.disk_r_in / tp.plunge_r);
+    return fmin(real(1), fmax(real(0), x));
+}
+
+// Inner end of the gas: plunge_r with the plunging region, else disk_r_in.
+HD real gas_r_lo(const TraceParams& tp) { return tp.plunge_r > real(0) ? tp.plunge_r : tp.disk_r_in; }
+
+// tau(r) without the inner edge: the power law and the outer taper.
+HD real slab_tau_disk(const TraceParams& tp, real r)
+{
     real x = r / tp.slab_taper;
     real x2 = x * x;
-    tau *= exp(-x2 * x2);
+    return tp.slab_tau * pow(r / tp.disk_r_in, -tp.slab_slope) * exp(-x2 * x2);
+}
+
+HD real slab_tau_at(const TraceParams& tp, real r)
+{
+    if (in_plunge(tp, r))   // the plunging gas: the optical depth at r_in times its density ratio (continuity)
+        return slab_tau_disk(tp, tp.disk_r_in) * table_lerp(bh_plunge_lut, BH_N_PLUNGE, plunge_x(tp, r), 4, 1);
+    real tau = slab_tau_disk(tp, r);
+    if (tp.plunge_r > real(0)) return tau;   // the gas goes on inside the ISCO: no inner edge
     // soft inner edge: smoothstep from 0 at r_in to 1 at r_in (1 + slab_inner)
     real s = real(1);
     if (tp.slab_inner > real(0)) s = (r - tp.disk_r_in) / (tp.slab_inner * tp.disk_r_in);
@@ -45,7 +66,7 @@ HD real slab_tau_at(const TraceParams& tp, real r)
 
 HD real slab_alpha(const TraceParams& tp, real r, real z)
 {
-    if (r < tp.disk_r_in || r > tp.disk_r_out) return real(0);
+    if (r < gas_r_lo(tp) || r > tp.disk_r_out) return real(0);
     real H = slab_height(tp, r);
     real q = z / H;
     if (fabs(q) > real(6)) return real(0);
@@ -55,6 +76,7 @@ HD real slab_alpha(const TraceParams& tp, real r, real z)
 
 HD real slab_temperature(const TraceParams& tp, real r)
 {
+    if (in_plunge(tp, r)) return table_lerp(bh_plunge_lut, BH_N_PLUNGE, plunge_x(tp, r), 4, 0);
     if (!(r > tp.disk_r_in)) return real(0);
     real x = log(r / tp.disk_r_in) / log(tp.disk_r_out / tp.disk_r_in);
     if (x > real(1)) x = real(1);
@@ -90,6 +112,49 @@ HD real gas_g(const State& s, real pt, real a, real sense, real r)
     return real(1) / pu;
 }
 
+HD real plunge_g(const State& s, real pt, real a, real E, real L, real r)
+{
+    // Boyer-Lindquist, equatorial, Q = 0 (Sigma = r^2): with P = E (r^2 + a^2) - a L, K = r^2 + (L - a E)^2,
+    // Delta = r^2 - 2r + a^2 and R = P^2 - Delta K,
+    //     r^2 u^r = -sqrt(R),  r^2 u^t = -a (a E - L) + (r^2 + a^2) P / Delta,  r^2 u^phi = -(a E - L) + a P / Delta.
+    // Ingoing Kerr-Schild: u^t_KS = u^t + 2 r u^r / Delta, u^phi_KS = u^phi + a u^r / Delta; the 1/Delta parts
+    // combine into the regular forms below (rationalized: no 0/0 at the horizon).
+    real r2 = r * r, a2 = a * a, S = r2 + a2;
+    real P = E * S - a * L;
+    real K = r2 + (L - a * E) * (L - a * E);
+    real R = fmax(P * P - (r2 - real(2) * r + a2) * K, real(0));
+    real sR = sqrt(R);
+    real ur = -sR / r2;
+    real ut, uph;
+    if (P >= real(0)) {   // outside the horizons and down to where P changes sign (between them, prograde)
+        ut = (-a * (a * E - L) + (P * P * (S + real(2) * r) + real(4) * r2 * K) / (S * P + real(2) * r * sR)) / r2;
+        uph = (-(a * E - L) + a * K / (P + sR)) / r2;
+    } else {              // P < 0 (between the horizons): the same values without the cancellation in P + sqrt(R)
+        real D = r2 - real(2) * r + a2;   // < 0 here
+        ut = (-a * (a * E - L) + (S * P - real(2) * r * sR) / D) / r2;
+        uph = (-(a * E - L) + a * (P - sR) / D) / r2;
+    }
+    // Cartesian: x + i y = (r + i a) e^{i phi} sin(theta), so d/dr = (r x + a y, r y - a x) / S, d/dphi = (-y, x).
+    real x = s.pos.x, y = s.pos.y;
+    real vx = ((r * x + a * y) / S * ur - y * uph) / ut;   // coordinate velocity dx/dt, dy/dt
+    real vy = ((r * y - a * x) / S * ur + x * uph) / ut;
+    real rr, f;
+    vec3 l;
+    ks_f_and_l(s.pos, a, rr, f, l);
+    real lv = real(1) + vx * l.x + vy * l.y;
+    real gvv = -real(1) + vx * vx + vy * vy + f * lv * lv;    // normalized at the point, as for the rotating gas
+    if (!(gvv < real(-1e-9))) return real(0);
+    real pu = (pt + vx * s.p.x + vy * s.p.y) / sqrt(-gvv);   // p . u
+    if (!(pu > real(0))) return real(0);
+    return real(1) / pu;
+}
+
+HD real slab_gas_g(const State& s, real pt, const TraceParams& tp, real r)
+{
+    if (in_plunge(tp, r)) return plunge_g(s, pt, tp.a, tp.plunge_e, tp.plunge_l, r);
+    return gas_g(s, pt, tp.a, tp.disk_sense, r);
+}
+
 // The streaks (slab.h).
 // A 32-bit integer hash (Wellons' lowbias32): the random offset of each layer's life.
 HD unsigned int streak_hash(unsigned int x)
@@ -123,8 +188,22 @@ HD real streak_lookup(real u, real v)
 HD real streak_log_flux(const TraceParams& tp, real t, real x, real y, real r)
 {
     const real inv_2pi = real(0.15915494309189535);
-    real omega = tp.disk_sense / (r * sqrt(r) + tp.disk_sense * tp.a);   // the gas's Omega(r), as in gas_g
+    real amp = tp.streak_amp;
+    if (tp.streak_grow != real(0)) {          // stronger outward: the outer disk breaks up into knots
+        real q = r / tp.slab_taper;
+        amp *= real(1) + tp.streak_grow * q * q;
+    }
     real phi = atan2(y, x) * inv_2pi;                                    // azimuth in turns
+    if (in_plunge(tp, r)) {                   // plunging gas: the pattern at the ISCO when and where it crossed,
+        real s = (r / tp.disk_r_in - real(0.75)) * real(4);           // fainter: sigma times plunge_streaks below
+        s = fmin(real(1), fmax(real(0), s));                          // 0.75 r_in (smoothstep from 1 at r_in)
+        amp *= tp.plunge_streaks + (real(1) - tp.plunge_streaks) * s * s * (real(3) - real(2) * s);
+        real xp = plunge_x(tp, r);
+        t -= table_lerp(bh_plunge_lut, BH_N_PLUNGE, xp, 4, 2);
+        phi -= table_lerp(bh_plunge_lut, BH_N_PLUNGE, xp, 4, 3);
+        r = tp.disk_r_in;
+    }
+    real omega = tp.disk_sense / (r * sqrt(r) + tp.disk_sense * tp.a);   // the gas's Omega(r), as in gas_g
     real u = log(r) / tp.streak_lnr;                                     // radius in table periods
     real c = (t + tp.streak_t0) / tp.streak_period;                      // time in layer lives
     real f = real(0), w2 = real(0);
@@ -143,7 +222,7 @@ HD real streak_log_flux(const TraceParams& tp, real t, real x, real y, real r)
         w2 += w * w;
     }
     f *= real(1) / sqrt(w2);                  // unit variance again (w2 = sin^4 + cos^4 >= 1/2)
-    return tp.streak_amp * f - real(0.5) * tp.streak_amp * tp.streak_amp;
+    return amp * f - real(0.5) * amp * amp;
 }
 
 // The exact optical depth of a step.
@@ -207,16 +286,17 @@ HD real gauss_point(real q0, real m)
 // state e where it is emitted (r_e its radius).
 HD void slab_emit(const State& e, real r_e, real dtau, real pt, const TraceParams& tp, RayResult& res)
 {
-    real g = gas_g(e, pt, tp.a, tp.disk_sense, r_e);
+    real g = slab_gas_g(e, pt, tp, r_e);
     if (!(g > real(0))) return;
     real T = slab_temperature(tp, r_e);
+    real lum = real(1);                   // streaks: brightness factor (the colour stays that of T)
     if (tp.streak_amp > real(0)) {        // streaks: the pattern at this sample's own time e.t
         real lm = streak_log_flux(tp, e.t, e.pos.x, e.pos.y, r_e);
         dtau *= exp(tp.streak_density * lm);
-        T *= exp(real(0.25) * lm);
+        lum = exp(lm);
     }
     dtau /= g;                            // the length in the gas frame is dl / g
-    real w = -expm1(-dtau) * res.trans;   // light of this step that reaches the camera
+    real w = -expm1(-dtau) * res.trans * lum;   // light of this step that reaches the camera
     if (T > real(0)) {
         real xyz[3];
         blackbody_xyz(g * T, xyz);        // the camera sees a blackbody at g T
@@ -241,7 +321,7 @@ HD void slab_segment_exact(const State& s0, const State& s1, real dl, real pt, c
 {
     State m = State{real(0.5) * (s0.t + s1.t), real(0.5) * (s0.pos + s1.pos), real(0.5) * (s0.p + s1.p)};
     real r = ks_radius(m.pos, tp.a);
-    if (r < tp.disk_r_in || r > tp.disk_r_out) return;
+    if (r < gas_r_lo(tp) || r > tp.disk_r_out) return;
     real H = slab_height(tp, r);
     real q0 = s0.pos.z / H, q1 = s1.pos.z / H;
     if ((q0 > real(6) && q1 > real(6)) || (q0 < real(-6) && q1 < real(-6))) return;  // no gas on this step
@@ -281,7 +361,7 @@ HD void slab_segment(const State& s0, const State& s1, real dl, real pt, const T
         if (tp.streak_amp > real(0) && tp.slab_sample > real(0)) {
             vec3 mid = real(0.5) * (s0.pos + s1.pos);
             real r = ks_radius(mid, tp.a);
-            if (r < tp.disk_r_in || r > tp.disk_r_out) return;
+            if (r < gas_r_lo(tp) || r > tp.disk_r_out) return;
             real lim = real(6) * slab_height(tp, r);
             if ((s0.pos.z > lim && s1.pos.z > lim) || (s0.pos.z < -lim && s1.pos.z < -lim)) return;   // no gas
             real len = norm(s1.pos - s0.pos);
@@ -307,16 +387,17 @@ HD void slab_segment(const State& s0, const State& s1, real dl, real pt, const T
     real r = ks_radius(m.pos, tp.a);
     real alpha = slab_alpha(tp, r, m.pos.z);
     if (!(alpha > real(1e-12))) return;
-    real g = gas_g(m, pt, tp.a, tp.disk_sense, r);
+    real g = slab_gas_g(m, pt, tp, r);
     if (!(g > real(0))) return;
     real T = slab_temperature(tp, r);
+    real lum = real(1);                   // streaks: brightness factor (the colour stays that of T)
     if (tp.streak_amp > real(0)) {        // streaks: the pattern at this sample's own time m.t
         real lm = streak_log_flux(tp, m.t, m.pos.x, m.pos.y, r);
         alpha *= exp(tp.streak_density * lm);
-        T *= exp(real(0.25) * lm);
+        lum = exp(lm);
     }
     real dtau = alpha * dl / g;           // optical depth of the segment (length in the gas frame: dl / g)
-    real w = -expm1(-dtau) * res.trans;   // light of this segment that reaches the camera
+    real w = -expm1(-dtau) * res.trans * lum;   // light of this segment that reaches the camera
     if (T > real(0)) {
         real xyz[3];
         blackbody_xyz(g * T, xyz);        // the camera sees a blackbody at g T

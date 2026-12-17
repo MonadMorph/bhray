@@ -73,3 +73,20 @@ def test_knots_and_arguments():
         assert r == sorted(r) and len(set(r)) == len(r)
     with pytest.raises(ValueError):
         pacing.Pacing(T.Worldline(0.9, 8.0, 80.0, p_max=1e3), 0.9, "fast", 10.0)
+
+
+def test_far_pace_speeds_up_the_approach_only():
+    """far_slope: beyond the outermost knot the pace grows as (r / r_far)^far_slope; inside it the weights are those
+    of the ramps; the film still lasts `seconds`; from r0 = 20 M the approach to 8 M takes much less of the film."""
+    far = T.Worldline(0.9, 20.0, 80.0, p_max=1e3)
+    base = pacing.Pacing(far, 0.9, "ramps", 90.0, n=6000)
+    fast = pacing.Pacing(far, 0.9, "ramps", 90.0, n=6000, far_slope=2.0)
+    r_far = pacing.ramp_knots(0.9)[-1][0]
+    assert fast.film_t[-1] == pytest.approx(90.0, rel=1e-9)
+    inside = base.radius <= r_far
+    assert np.allclose(fast.weight[inside], base.weight[inside], rtol=1e-12)
+    out = ~inside
+    assert np.allclose(fast.weight[out], (base.radius[out] / r_far) ** 2, rtol=1e-12)
+    t8 = lambda p: float(np.interp(-8.0, -p.radius, p.film_t))
+    assert t8(base) > 60.0 and t8(fast) < 35.0
+    assert pacing.Pacing(far, 0.9, "ramps", 90.0, n=6000, far_slope=0.0).weight == pytest.approx(base.weight)

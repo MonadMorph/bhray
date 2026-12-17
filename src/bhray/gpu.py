@@ -118,14 +118,17 @@ class GPUTracer:
         self.device_name = cp.cuda.runtime.getDeviceProperties(dev.id)["name"].decode()
         self._check_struct_sizes()
         self.set_slab_tables(None, color.kernel_xyz_table())
-        self.set_streak_table(streaks.pattern_table())     # the default streak pattern (used if streaks > 0)
+        self.streak_style = None
+        self.set_streak_style("fine")     # the default streak pattern (used if streaks > 0)
 
-    def set_slab_tables(self, temperature_table, xyz_table=None):
+    def set_slab_tables(self, temperature_table, xyz_table=None, plunge_table=None):
         """Copy the slab's tables to the GPU (csrc/slab.h): the gas temperature, which depends on
-        the spin and the temperature scale (disk_model.kernel_temperature_table), and the blackbody
-        colors (color.kernel_xyz_table, set once when the tracer is made). None leaves a table as it is."""
+        the spin and the temperature scale (disk_model.kernel_temperature_table), the blackbody
+        colors (color.kernel_xyz_table, set once when the tracer is made) and the plunging region
+        (disk_model.plunge_table). None leaves a table as it is."""
         cp = self.cp
-        for name, table in (("bh_temp_lut", temperature_table), ("bh_xyz_lut", xyz_table)):
+        for name, table in (("bh_temp_lut", temperature_table), ("bh_xyz_lut", xyz_table),
+                            ("bh_plunge_lut", plunge_table)):
             if table is None:
                 continue
             host = np.ascontiguousarray(table, dtype=np.float32)
@@ -138,6 +141,13 @@ class GPUTracer:
         assert host.shape == (streaks.NU, streaks.NPSI), host.shape
         dev = self.cp.ndarray(host.shape, dtype=self.cp.float32, memptr=self.module.get_global("bh_streak_lut"))
         dev.set(host)
+        self.streak_style = None        # a custom table: no named style
+
+    def set_streak_style(self, style):
+        """Copy the table of a named streak look (streaks.STYLES) to the GPU, unless it is already there."""
+        if style != self.streak_style:
+            self.set_streak_table(streaks.style_table(style))
+            self.streak_style = style
 
     def _check_struct_sizes(self):
         cp, prec = self.cp, self.precision

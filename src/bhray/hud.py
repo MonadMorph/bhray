@@ -45,9 +45,9 @@ def _font(size):
     return ImageFont.load_default(size=size)
 
 
-def banner_texts(a, wl, events, isco=None):
+def banner_texts(a, wl, events, isco=None, plunging=False):
     """{event key: (title, subtitle)}: the caption of each crossing (ASCII only: the default font). isco: the radius of
-    the disk's inner edge (default the prograde ISCO)."""
+    the disk's inner edge (default the prograde ISCO); plunging: the gas goes on inside it (the plunging region)."""
     isco = kerr.r_isco(a) if isco is None else isco
     r_plus, r_minus = regions.horizons(a)
     r_pro, r_ret = regions.photon_bounds(a)
@@ -62,7 +62,8 @@ def banner_texts(a, wl, events, isco=None):
     return {
         "photon_in": ("PHOTON REGION", f"light can move on spherical orbits here (r = {r_pro:.2f} to {r_ret:.2f} M on the equator)"),
         "photon_out": ("LEAVING THE PHOTON REGION", "the camera is now inside the innermost light orbits at its latitude"),
-        "isco": (f"ISCO  r = {isco:.2f} M", "no stable circular orbit inside this radius: in this model the gas disk ends here"),
+        "isco": (f"ISCO  r = {isco:.2f} M", "no stable circular orbit inside this radius: " +
+                 ("from here the gas falls in" if plunging else "in this model the gas disk ends here")),
         "ergo": ("ERGOSPHERE", "space is dragged around so fast that nothing can stay at rest"),
         "r_plus": (f"EVENT HORIZON  r+ = {r_plus:.3f} M", "the point of no return; nothing local marks it. Black: light our ingoing coordinates cannot follow"),
         "r_minus": (f"INNER HORIZON  r- = {r_minus:.3f} M", "the Cauchy horizon: the inner boundary of the region between the horizons"),
@@ -285,7 +286,8 @@ class PacePanel:
         w = pace / self.p.cruise
         d.text((W * ss - 12 * ss, 8 * ss), f"film {t:5.1f} / {self.p.seconds:g} s", font=font(13 * ss), fill=INK2 + (255,), anchor="ra")
         d.text((12 * ss, 28 * ss), f"{pace:.3f}", font=font(46 * ss), fill=INK + (255,), anchor="la")
-        tag = "CRUISE" if w > 0.9 else f"SLOW MOTION  x{1.0 / w:.0f} slower" if w < 0.5 else f"slowing  x{1.0 / w:.1f} slower"
+        tag = (f"FAST  x{w:.1f} faster" if w > 1.2 else "CRUISE" if w > 0.9 else
+               f"SLOW MOTION  x{1.0 / w:.0f} slower" if w < 0.5 else f"slowing  x{1.0 / w:.1f} slower")
         d.text((W * ss - 12 * ss, 58 * ss), tag, font=font(15 * ss), fill=INK + (255,), anchor="rs")
         y0, y1 = 104 * ss, (H - 28) * ss
         cx, cy = self._xy(t, pace)
@@ -376,14 +378,14 @@ class Hud:
     the frame height (so that a small test render has the same layout)."""
 
     def __init__(self, size, a, wl, pacing, events, margin=24, banner_dur=4.0, isco=None, yaw_deg=0.0,
-                 disk_label="gas disk"):
+                 disk_label="gas disk", plunging=False):
         self.W, self.H = size
         self.scale = self.H / 1080.0
         self.margin = int(round(margin * self.scale))
         self.map = MeridianMap(a, wl, events, isco=isco, yaw_deg=yaw_deg, disk_label=disk_label)
         self.pace = PacePanel(pacing, events)
         free_right = self.W - self.scale * (self.pace.size[0] + 1.5 * margin)   # the banner stays left of the pace panel
-        self.banners = Banners(size, events, banner_texts(a, wl, events, isco), pacing, dur=banner_dur,
+        self.banners = Banners(size, events, banner_texts(a, wl, events, isco, plunging), pacing, dur=banner_dur,
                                max_w=2 * (free_right - self.W / 2))
 
     def _tile(self, img):

@@ -48,6 +48,9 @@ def _lib():
         "bh_blackbody_xyz": ([C.c_double, _dptr], None),
         "bh_streak_table_sizes": ([_iptr], None),
         "bh_set_streak_table": ([_fptr], None),
+        "bh_plunge_table_size": ([], C.c_int),
+        "bh_set_plunge_table": ([_fptr], None),
+        "bh_slab_gas_g": ([_dptr, tp_p, C.c_double], C.c_double),
         "bh_streak_log_flux": ([tp_p] + [C.c_double] * 4, C.c_double),
         "bh_slab_temperature": ([tp_p, C.c_double], C.c_double),
         "bh_slab_alpha": ([tp_p, C.c_double, C.c_double], C.c_double),
@@ -100,6 +103,28 @@ def set_slab_tables(temperature_table, xyz_table):
     x = np.ascontiguousarray(xyz_table, dtype=np.float32)
     assert t.size == sizes[0] and x.size == 3 * sizes[1], (t.size, x.size, sizes)
     _lib().bh_set_slab_tables(t, x)
+
+
+def set_plunge_table(table):
+    """Give the library the plunging region's table (disk_model.plunge_table)."""
+    t = np.ascontiguousarray(table, dtype=np.float32)
+    assert t.shape == (_lib().bh_plunge_table_size(), 4), t.shape
+    _lib().bh_set_plunge_table(t)
+
+
+def set_tables_for(params, unit):
+    """Set the slab's tables for params (disk_model.slab_tables) and the blackbody colours."""
+    from . import color, disk_model
+
+    temp, plunge = disk_model.slab_tables(params, unit)
+    set_slab_tables(temp, color.kernel_xyz_table())
+    if plunge is not None:
+        set_plunge_table(plunge)
+
+
+def slab_gas_g(state, params, pt):
+    """g of the slab's gas at the state (plunging inside the ISCO with the plunging region, else rotating)."""
+    return _lib().bh_slab_gas_g(np.ascontiguousarray(state, dtype=np.float64), C.byref(params), pt)
 
 
 def blackbody_xyz(T):

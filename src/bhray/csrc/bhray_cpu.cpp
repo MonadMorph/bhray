@@ -60,6 +60,18 @@ void bh_set_slab_tables(const float* temp, const float* xyz)
     for (int i = 0; i < 3 * BH_N_XYZ; i++) bh_xyz_lut[i] = xyz[i];
 }
 
+// The plunging-region table (slab.h): 4 * BH_N_PLUNGE floats, row-major [log r][column].
+int bh_plunge_table_size() { return BH_N_PLUNGE; }
+void bh_set_plunge_table(const float* tab)
+{
+    for (int i = 0; i < 4 * BH_N_PLUNGE; i++) bh_plunge_lut[i] = tab[i];
+}
+real bh_slab_gas_g(const real* s, const TraceParams* tp, real pt)
+{
+    State st = load_state(s);
+    return slab_gas_g(st, pt, *tp, ks_radius(st.pos, tp->a));
+}
+
 // The streak table (slab.h): BH_STREAK_NU x BH_STREAK_NPSI floats, row-major [ln r][psi].
 void bh_streak_table_sizes(int* sizes) { sizes[0] = BH_STREAK_NU; sizes[1] = BH_STREAK_NPSI; }
 void bh_set_streak_table(const float* tab)

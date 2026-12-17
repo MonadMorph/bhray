@@ -12,13 +12,14 @@ from bhray import camera, cpu, gpu, structs
 
 def test_struct_sizes_by_hand():
     """Camera: 16 reals e_low + t + 3 pos + tan_half_fov = 21 reals, plus 2 ints.
-    TraceParams: 21 reals (a, r_stop, r_escape, eps, disk_r_in, disk_r_out, p_max, 6 for the slab, disk_sense, r_fall,
-    5 for the streaks, slab_sample) + 7 ints (max_steps, disk_on, disk_mode, fall_status, launch_check, mirror, slab_exact).
+    TraceParams: 30 reals (a, r_stop, r_escape, eps, disk_r_in, disk_r_out, p_max, 6 for the slab, disk_sense, r_fall,
+    5 for the streaks, slab_sample, streak_grow, 8 for the plunging region and the ISCO torque) + 7 ints (max_steps,
+    disk_on, disk_mode, fall_status, launch_check, mirror, slab_exact).
     RayResult: 3 ints + 11 reals (7 of the ray's end + XYZ accumulators + transmittance)."""
     assert C.sizeof(structs.CameraC) == 21 * 8 + 2 * 4 == 176  # exactly: the 8 bytes of ints end on an 8-byte boundary
     assert C.sizeof(structs.CameraF) == 21 * 4 + 2 * 4 == 92
-    assert C.sizeof(structs.TraceParamsC) == 21 * 8 + 7 * 4 + 4 == 200   # padded to a multiple of 8
-    assert C.sizeof(structs.TraceParamsF) == 21 * 4 + 7 * 4 == 112
+    assert C.sizeof(structs.TraceParamsC) == 30 * 8 + 7 * 4 + 4 == 272   # padded to a multiple of 8
+    assert C.sizeof(structs.TraceParamsF) == 30 * 4 + 7 * 4 == 148
     assert structs.RAY_RESULT_DTYPE.itemsize == 3 * 4 + 4 + 11 * 8 == 104   # 4 bytes of padding before the reals
     assert structs.RAY_RESULT_DTYPE_F32.itemsize == 3 * 4 + 11 * 4 == 56
 

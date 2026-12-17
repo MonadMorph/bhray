@@ -153,3 +153,82 @@ def test_exposure_filter_follows_smoothly():
     assert flt.update(None) == pytest.approx(ys[-1])                 # nothing lit: keep the last exposure
     with pytest.raises(ValueError):
         ExposureFilter(30).update(None)
+
+
+def test_streak_style_reaches_the_tracer_of_each_frame():
+    """Film(streak_style=...) sends its look to the tracer of a frame with streaks (only when it changes), and the
+    knots give another image than the fine pattern."""
+    from bhray import kerr, streaks
+    from bhray.film import Film
+
+    import cupy as cp
+
+    cp_tex = cp.asarray(stars.make_star_texture(512, n_stars=1500, seed=5))
+    a = 0.9
+    unit = disk_model.temperature_unit_for_peak(4500.0, a)
+    params = cpu.trace_params(a, disk_mode="slab", r_out=25.0, slab_h=0.02, streaks=1.2, r_fall=kerr.r_photon_prograde(a))
+    cam = camera.static_camera(40.0, 75.0, a, 128, 72, 40.0)
+    images = {}
+    for style in ("knots", "fine"):
+        f = Film(size=(64, 36), ssaa=2, star_texture=cp_tex, streak_style=style)
+        fields, _ = f.trace(cam, params, unit=unit)
+        assert f.tracer.streak_style == style
+        images[style] = f.shade_linear(fields, a, unit, 1.0, cam=cam, slab=True).get()
+    assert np.abs(images["knots"] - images["fine"]).max() > 0.05
+    tr = gpu.tracer()
+    tr.set_streak_table(streaks.style_table("knots"))     # a custom table: no named style until one is set again
+    assert tr.streak_style is None
+    tr.set_streak_style("fine")
+    assert tr.streak_style == "fine"
+
+
+def test_white_balance_filter_follows_smoothly():
+    from bhray.film import WhiteBalanceFilter
+
+    flt = WhiteBalanceFilter(fps=30, tau_s=0.8)
+    assert flt.update(None) is None                                   # nothing yet: no factor
+    assert flt.update(2.0) == pytest.approx(2.0)
+    step = 1 - np.exp(-1 / (30 * 0.8))
+    assert flt.update(1.0) == pytest.approx(2.0 ** (1 - step))        # alpha of the way, in log
+    assert flt.update(None) == pytest.approx(2.0 ** (1 - step))       # keep the last one
+    assert isinstance(flt.update(None), float)
+
+
+def test_vivid_look_reaches_the_frame():
+    """Film(look="vivid") measures the white balance of a slab frame and its frames differ from the physical look's;
+    the physical look has no white balance."""
+    from bhray import kerr
+    from bhray.film import Film
+
+    import cupy as cp
+
+    cp_tex = cp.asarray(stars.make_star_texture(512, n_stars=1500, seed=5))
+    a = 0.9
+    unit = disk_model.temperature_unit_for_peak(3500.0, a)
+    params = cpu.trace_params(a, disk_mode="slab", r_out=25.0, slab_h=0.02, streaks=1.2, r_fall=kerr.r_photon_prograde(a))
+    cam = camera.static_camera(40.0, 75.0, a, 128, 72, 40.0)
+    out = {}
+    for look in ("physical", "vivid"):
+        f = Film(size=(64, 36), ssaa=2, star_texture=cp_tex, look=look)
+        fields, _ = f.trace(cam, params, unit=unit)
+        k = f.white_balance(fields)
+        if look == "physical":
+            assert k is None
+        else:
+            assert 1 / 8 <= k <= 8
+        out[look] = f.shade_linear(fields, a, unit, f.auto_exposure_slab(fields), cam=cam, slab=True, balance=k).get()
+    assert np.abs(out["vivid"] - out["physical"]).max() > 0.05
+
+
+@pytest.mark.parametrize("look", ["vivid", "physical"])
+def test_fused_look_kernel_matches_the_numpy_reference(look):
+    """color.graded_tone_map_gpu (one CUDA kernel) gives the NumPy steps of graded_tone_map, to float32 rounding."""
+    import cupy as cp
+
+    rng = np.random.default_rng(4)
+    xyz = color.blackbody_xyz(rng.uniform(1200.0, 30000.0, 5000)) * rng.lognormal(0.0, 2.0, 5000)[:, None]
+    k = 1.3
+    ref = color.graded_tone_map(xyz.astype(np.float32), 2.0, 0.5, color.LOOKS[look], k, encode=False)
+    gpu_xyz = cp.asarray(xyz)
+    got = color.graded_tone_map_gpu(gpu_xyz[:, 0], gpu_xyz[:, 1], gpu_xyz[:, 2], 2.0, 0.5, color.LOOKS[look], k).get()
+    assert np.abs(got - ref).max() < 2e-5

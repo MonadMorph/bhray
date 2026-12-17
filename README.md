@@ -123,13 +123,25 @@ approaching edge (prograde orbit 1.56 M), plus the image of the disk's underside
 ### Free-fall film
 
 A camera falls from r = 8 M through both horizons: 90 s at 1080p, about 40 minutes on an A40 with
-stills. The script's docstring says what is physical and what is a choice.
+stills, about 10 minutes on a GeForce RTX 4090 (measured 2026-12-17 with streaks and the mirror universe;
+the 2700 FP32 frames trace in 3.5 min, the 4-8 FP64 frames below r = 0.15 M in another 4 min). The
+showcase below takes 11 minutes for the video on the RTX 4090 (8.1 min of tracing) and 3 more for its 4K
+stills, most of it the FP64 still at r = 0.1 M (measured 2026-12-17). The script's docstring says what is
+physical and what is a choice.
 
 ```bash
 uv run --extra gpu python scripts/render_freefall.py --vphi 0.1 --vtheta -0.15 --out out/freefall_spiral   # the spiral (poleward + prograde)
 uv run --extra gpu python scripts/render_freefall.py --out out/freefall_zamo                              # the plain ZAMO drop
 uv run --extra gpu python scripts/render_freefall.py --r0 12 --disk-rotation retrograde --out out/freefall_retro   # retrograde disk (starts outside its ISCO, 8.72 M)
 uv run --extra gpu python scripts/render_freefall.py --seconds 8 --frames 0:240 --size 960x540 --out out/freefall_test   # quick test
+
+# the showcase: thick streaks (NASA-like knots), soft disk edges (a torque at the ISCO, gas falling in inside
+# it, a ragged flared outer disk), the vivid look, falling from 20 M with the approach sped up, the mirror
+# universe between the horizons (4K stills of it, r = 20 M to 0.6 M: out/vivid_stills/; add
+# --frames 0:1 --stills 20,12,8,5,3,2,1.2,0.6 to make only those)
+uv run --extra gpu python scripts/render_freefall.py --r0 20 --far-pace 2 --streak-style knots --streaks 1.6 --streak-period 40 --slab-h 0.01 --isco-flux 0.3 --plunge 0.08 --streak-grow 0.35 --slab-flare 0.3 --slab-taper 20 --t-peak 3500 --look vivid --other-universe mirror --out out/freefall_vivid
+# the same without gas inside the ISCO (sharper photon rings; the disk ends at the ISCO): drop --plunge
+uv run --extra gpu python scripts/render_freefall.py --r0 20 --far-pace 2 --streak-style knots --streaks 1.6 --streak-period 40 --slab-h 0.01 --isco-flux 0.3 --streak-grow 0.35 --slab-flare 0.3 --slab-taper 20 --t-peak 3500 --look vivid --other-universe mirror --out out/freefall_vivid_noplunge
 ```
 
 - **Camera:** ZAMO released at rest (`--r0`, `--incl`), gyroscope orientation (`trajectory.py`;
@@ -145,7 +157,56 @@ uv run --extra gpu python scripts/render_freefall.py --seconds 8 --frames 0:240 
 - **Pacing:** the clock is the camera's proper time; the pace (M per film second) follows the radius.
   `--pace uniform` puts all crossings in the last 4.3 s of 70 s (0.3 s between horizons). Default
   `--pace ramps`: first crossing at 42-45 s of 90 s, then 3-15 s apart, 10-15 s between horizons; slowest
-  0.025-0.034 M/s vs a cruise of 0.5-0.7 M/s.
+  0.025-0.034 M/s vs a cruise of 0.5-0.7 M/s. `--far-pace s` speeds up the approach from far away (the
+  pace grows as r^s beyond ~6 M): from `--r0 20` with s = 2 the camera reaches 8 M at 31 s of 90 s
+  (67 s without), the event horizon at 77.7 s.
+- **Streaks** (decorative; their motion with the gas and the light delays are exact): `--streaks` sets the
+  contrast, `--streak-style` the pattern (`bhray/streaks.py`): `fine` hairlines (default) or `knots`,
+  thick separate knots with dark gaps, as in NASA Goddard's 2019 visualization (svs.gsfc.nasa.gov/13326).
+  The knots want `--streaks 1.6 --streak-period 40` (shorter-lived layers wind up less) and
+  `--slab-h 0.01` (grazing rays smear a thicker layer). A streak scales the light the gas emits, not its
+  temperature (a diluted blackbody, `csrc/slab.cpp`): the colour of every pixel stays the blackbody at g T of
+  the smooth disk, only its brightness changes (`tests/test_slab.py`). Until 2026-12-17 the temperature went
+  as flux^(1/4), which turned strong streaks white (a knot at +2 sigma of `--streaks 1.6` was 1.6x hotter).
+- **Disk edges** (all off by default; `structs.trace_params`, `disk_model.py`): without them the gas ends
+  sharply at the ISCO and fades smoothly at the outer edge. `--isco-flux f` puts a torque at the ISCO (Agol &
+  Krolik 2000, doi 10.1086/308177): the flux there is f times the peak instead of 0 (`--t-peak` stays the
+  hottest gas). `--plunge u0` fills the plunging region: inside the ISCO the gas falls on the geodesic with
+  the ISCO orbit's E and L (Cunningham 1975, doi 10.1086/154033), its g that of this 4-velocity (exact,
+  `tests/test_slab.py`), through the event horizon to just above the inner one (a = 0.9: 0.60 M; there the
+  prograde stream leaves the ingoing chart and u^t grows without bound, so the gas ends where u^t = 200,
+  0.5 % error of g in FP32). A camera inside the horizon only sees gas farther out than itself, so it sees
+  the gas go on below it; ended at r_+ it showed as a sharp edge from inside. Its density follows from
+  continuity from the disk's inflow speed at the ISCO (`--plunge-inflow`, default 0.002): it thins out within
+  a short distance and is nearly transparent further in. It cools as (r / r_ISCO)^`--plunge-beta` (default 6:
+  it glows just inside the ISCO, then fades, well below the disk), and the streaks it carries are those it had
+  at the ISCO when it crossed (wound into spirals by u0, the speed it leaves at), fading to `--plunge-streaks`
+  (default 0.25) of the disk's contrast by 0.75 r_ISCO. It is optional: the light of the photon rings
+  skims the photon orbit, inside the ISCO, and passes through this gas, so the rings are sharpest without
+  it (drop `--plunge`). Seen from inside the horizon, light that comes from
+  the mirror universe meets the mirror's plunging gas, light from ours meets ours, so the gas changes colour
+  at the edge of the mirror's patch. The early stop below the photon orbit (`--exact-stops`) only ends rays
+  where this gas is colder than 200 K (no visible light even blueshifted 2x): the same image, measured.
+  Outside, `--streak-grow` raises the streak contrast as (r / `--slab-taper`)^2, so the outer disk breaks up
+  into clumps, and `--slab-flare` thickens it outward. With the showcase values (0.3, 0.08, 0.35, 0.3, taper
+  20) the 4K stills of the fall trace 7-26 % slower than without them (17-19 % from 20 M to 3 M, the flared
+  outer layer; RTX 4090, 2026-12-17).
+- **Look** (`--look`, `color.py`; the light itself, a blackbody at g T with its brightness, is the same in
+  every look): `physical` (default) is the Reinhard tone map of the write-up. `vivid` is a camera with
+  automatic white balance and a film-like response. The white balance multiplies every observed temperature
+  by one factor k per frame, which is exactly the colour change of a global Doppler shift: each sample's
+  temperature is read from its colour (the blackbody with that colour), and its R, G, B are scaled to the
+  colour of the blackbody at k T at the same luminance, so blackbody colours stay on the blackbody locus. k
+  puts the log-average temperature of the lit area onto 6000 K (`--white-balance`) and is smoothed like the
+  exposure. The ratios of the temperatures inside a frame (the Doppler and gravitational shifts) are kept,
+  while the global blueshift of the falling camera is taken out, as the automatic exposure takes out its
+  global brightening. (Until 2026-12-17 gains on R, G, B did this; they move 1/T the same way but push hot
+  colours off the locus, toward periwinkle.) The luminance is compressed (Y^0.65 before Reinhard, colour
+  kept) so the dim, receding side stays visible; the saturation is raised 1.8x (`--saturation`); each
+  channel rolls off softly above 0.9. The colours no longer depend on `--t-peak`; it sets how much brighter
+  the hot gas is than the cool (the visible light of a cool blackbody falls steeply with T). The look is
+  one fused CUDA kernel: 21 ms per 1080p frame (2x2 supersampled) for exposure, white balance, shading,
+  glare and 8 bits, against 26 ms for `physical` (RTX 4090, 2026-12-17).
 - **On screen** (`--no-hud` drops it): pace panel, meridian map of the regions and the camera's path
   (Kerr-Schild (rho, z)), rear view (`--no-rear`), captions at crossings. Code: `regions.py` (photon region:
   Teo 2003, doi 10.1023/A:1026286607562), `pacing.py`, `hud.py`.
@@ -228,6 +289,10 @@ Open; documented by tests (`tests/test_interior.py`, `tests/test_slab.py`).
   optimizations I chose (the `ks_rhs` rewrite, the register caps, adaptive
   steps with the momentum limit, the exact early stops), the slab disk, the
   streaks and the mirror-universe mode.
+- Claude Code tuned the showcase look from my requirements (relativistic
+  ISCO and gas motion, blackbody light at g T, no large slowdown): the knot
+  streaks, the vivid camera look and its white balance, and the disk edges
+  (ISCO torque, plunging region, outer clumps).
 - Claude Code wrote the benchmark and picture jobs (`scripts/bench_*`, the jobs
   behind `results/`) and `results/README.md`.
 - Claude Code formatted the write-up's LaTeX, fixed its grammar, checked its

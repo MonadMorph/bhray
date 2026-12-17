@@ -161,6 +161,8 @@ def test_retrograde_isco_on_the_map_and_in_the_events():
     assert m.curves["isco"][0] == pytest.approx(np.sqrt(isco**2 + A * A))
     assert m.span(0.0) > 12.0                                                     # the start at 12 M is on the map
     assert hud.banner_texts(A, far, ev, isco)["isco"][0] == f"ISCO  r = {isco:.2f} M"
+    assert hud.banner_texts(A, far, ev, isco)["isco"][1].endswith("the gas disk ends here")
+    assert hud.banner_texts(A, far, ev, isco, plunging=True)["isco"][1].endswith("the gas falls in")   # --plunge
     knots = pacing.ramp_knots(A, isco)
     assert any(abs(r - isco) < 1e-12 for r, _ in knots) and knots[-1][0] > isco  # cruise beyond the ISCO
     assert pacing.ramp_knots(A) == pacing.ramp_knots(A, kerr.r_isco(A))           # prograde unchanged

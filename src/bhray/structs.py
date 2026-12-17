@@ -24,7 +24,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from . import kerr
+from . import disk_model, kerr
 
 # Ray status codes (RayStatus in csrc/common.h).
 RUNNING, ESCAPED, HORIZON, DISK, MAXSTEPS, BAD, BEYOND = 0, 1, 2, 3, 4, 5, 6
@@ -99,6 +99,15 @@ def _mirrors(c_real):
             ("streak_lnr", c_real),
             ("streak_t0", c_real),
             ("slab_sample", c_real),
+            ("streak_grow", c_real),
+            ("plunge_r", c_real),
+            ("plunge_e", c_real),
+            ("plunge_l", c_real),
+            ("plunge_streaks", c_real),
+            ("isco_flux", c_real),
+            ("plunge_u0", c_real),
+            ("plunge_inflow", c_real),
+            ("plunge_beta", c_real),
             ("max_steps", C.c_int),
             ("disk_on", C.c_int),
             ("disk_mode", C.c_int),
@@ -142,7 +151,8 @@ def trace_params(a, disk=True, r_in=None, r_out=20.0, eps=0.01, r_escape=1000.0,
                  slab_h=0.05, slab_flare=0.0, slab_tau=100.0, slab_slope=1.5, slab_taper=15.0,
                  slab_inner=0.2, slab_exact=True, disk_rotation="prograde", r_fall=0.0, launch_check=False, mirror=False,
                  streaks=0.0, streak_density=0.5, streak_period=100.0, streak_lnr=1.0, streak_t0=0.0,
-                 slab_sample=0.005):
+                 slab_sample=0.005, streak_grow=0.0, isco_flux=0.0, plunge=0.0, plunge_beta=1.0, plunge_streaks=1.0,
+                 plunge_inflow=None):
     """Settings for tracing, in double precision. disk_rotation: "prograde" (the gas orbits
     with the spin) or "retrograde" (against it). r_in defaults to the ISCO of that sense; rays stop at r < r_+ (1 + horizon_margin) (horizon_margin = -1: never, for a
     camera inside the horizon); p_max: rays whose momentum exceeds it end as BEYOND.
@@ -157,23 +167,48 @@ def trace_params(a, disk=True, r_in=None, r_out=20.0, eps=0.01, r_escape=1000.0,
 
     Exact early stops (off by default): r_fall > 0 ends the rays outside r_+ that move inward
     below r_fall (at most the prograde photon orbit kerr.r_photon_prograde(a)), as HORIZON for a camera
-    outside the horizon and as BEYOND for one inside (horizon_margin = -1). launch_check (a camera between
+    outside the horizon and as BEYOND for one inside (horizon_margin = -1); with the plunging region only where
+    its gas is colder than 200 K (it cools inward, so the rest of the ray could not see visible light even
+    blueshifted 2x; with plunge_beta <= 0 the stop is off). launch_check (a camera between
     the horizons only) ends the rays with P(r_+) < 0 at launch as BEYOND; with mirror (and launch_check) they go
     on instead into the mirror universe, an identical copy of our exterior (geodesic.cpp: mirror_ray),
     and their records have mirrored = 1.
 
     Streaks (slab only, decorative, off by default; csrc/slab.h): streaks > 0 is the sigma of the log flux of a
     pattern carried by the gas at its circular-orbit Omega(r) and evaluated at each sample's emission time; the
-    temperature scales as flux^(1/4) (the mean flux is unchanged) and the density as flux^streak_density. Each of
+    emitted light scales as the flux (the colour stays that of T(r); the mean flux is unchanged) and the density
+    as flux^streak_density. Each of
     the two pattern layers lives streak_period M; streak_lnr is the radial period of the pattern table (ln r);
     streak_t0 is added to every sample's time (the frame time of a static camera). The table: streaks.py.
     slab_sample (streaks only): a step through the gas is split into sub-chords at most slab_sample r long, each
-    sampling the pattern (no more RK4 work); without it a coarse step aliases the pattern into ripples."""
+    sampling the pattern (no more RK4 work); without it a coarse step aliases the pattern into ripples.
+    streak_grow: the streak sigma grows outward as sigma (1 + streak_grow (r / slab_taper)^2), so that the outer
+    disk breaks up into knots before it ends.
+
+    The inner edge (slab only; disk_model.slab_tables builds the tables): isco_flux > 0 puts a torque at the
+    ISCO (Agol & Krolik 2000): the flux there is isco_flux times the zero-torque peak flux instead of 0.
+    plunge > 0 fills the plunging region: gas inside r_in (the ISCO) falls on the geodesic with the ISCO orbit's
+    E and L (Cunningham 1975), through the event horizon to just above the inner one (disk_model.plunge_inner_radius:
+    a camera inside the horizon sees the gas on below it), starting with the inward speed |u^r| = plunge; its
+    density follows from continuity, from the disk's inflow speed plunge_inflow at the ISCO (default: plunge; small:
+    it thins out fast, as the disk drifts in far slower than the gas falls), its temperature is
+    T(r_in) (r / r_in)^plunge_beta (it glows only with isco_flux > 0), and the streaks flow in with it (spirals),
+    their sigma going from the disk's at the ISCO to plunge_streaks times it by 0.75 r_in. Needs r_in at the ISCO.
+    Its velocity, and so its g, is the geodesic's alone (neither speed enters it)."""
     modes = {"sheet": 0, "slab": 1}
     if disk_rotation not in ("prograde", "retrograde"):
         raise ValueError("disk_rotation must be 'prograde' or 'retrograde'")
     sense = 1.0 if disk_rotation == "prograde" else -1.0
     r_in = kerr.r_isco(a, prograde=sense > 0) if r_in is None else r_in
+    plunge_r = plunge_e = plunge_l = 0.0
+    if plunge > 0 and disk_mode == "slab":
+        if abs(r_in - kerr.r_isco(a, prograde=sense > 0)) > 1e-9 * r_in:
+            raise ValueError("the plunging region needs the disk to start at the ISCO (r_in=None)")
+        plunge_e, plunge_l, _ = kerr.circular_orbit(r_in, sense * a)
+        plunge_e, plunge_l = float(plunge_e), float(sense * plunge_l)      # L in the hole's azimuth
+        plunge_r = disk_model.plunge_inner_radius(a, plunge_e, plunge_l)
+        if plunge_beta <= 0:
+            r_fall = 0.0
     if disk_mode == "slab" and not slab_exact:
         h_max = slab_h * max(1.0, (r_out / r_in) ** slab_flare)
         eps = min(eps, 0.25 * h_max)
@@ -202,6 +237,15 @@ def trace_params(a, disk=True, r_in=None, r_out=20.0, eps=0.01, r_escape=1000.0,
         streak_lnr=streak_lnr,
         streak_t0=streak_t0,
         slab_sample=slab_sample,
+        streak_grow=streak_grow,
+        plunge_r=plunge_r,
+        plunge_e=plunge_e,
+        plunge_l=plunge_l,
+        plunge_streaks=plunge_streaks,
+        isco_flux=isco_flux,
+        plunge_u0=plunge,
+        plunge_inflow=plunge if plunge_inflow is None else plunge_inflow,
+        plunge_beta=plunge_beta,
         fall_status=BEYOND if horizon_margin <= -1.0 else HORIZON,
         launch_check=int(launch_check),
         mirror=int(mirror and launch_check),

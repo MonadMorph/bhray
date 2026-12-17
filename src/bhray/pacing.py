@@ -53,10 +53,13 @@ class Pacing:
     """The map between film time and proper time for the worldline wl (trajectory.Worldline), spin a.
 
     mode: "ramps" (above) or "uniform" (w = 1); seconds: the length of the film (time of the last frame).
+    far_slope (ramps only): beyond the outermost knot r_far the weight grows as (r / r_far)^far_slope, so a
+    fall from far away goes quickly through the approach (0: w = 1 out there, as before; 2: from r0 = 20 M,
+    a = 0.9, the camera reaches 8 M at 31 s of 90 s, against 67 s with 0).
     Attributes: taus, radius, weight (arrays on a fine grid of proper time), film_t (film time of each),
     cruise (= base, the pace where w = 1, in M per second), seconds."""
 
-    def __init__(self, wl, a, mode="ramps", seconds=90.0, n=20000, isco=None):
+    def __init__(self, wl, a, mode="ramps", seconds=90.0, n=20000, isco=None, far_slope=0.0):
         if mode not in ("ramps", "uniform"):
             raise ValueError("mode must be 'ramps' or 'uniform'")
         self.a, self.mode, self.seconds, self.tau_end = a, mode, float(seconds), wl.tau_end
@@ -67,6 +70,8 @@ class Pacing:
         else:
             knots = np.array(ramp_knots(a, isco))
             self.weight = np.exp(np.interp(self.radius, knots[:, 0], np.log(knots[:, 1])))
+            if far_slope:
+                self.weight *= np.maximum(self.radius / knots[-1, 0], 1.0) ** far_slope
         inv = 1.0 / self.weight
         cum = np.concatenate([[0.0], np.cumsum(0.5 * (inv[1:] + inv[:-1]) * np.diff(self.taus))])
         self.cruise = cum[-1] / self.seconds

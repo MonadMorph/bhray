@@ -15,8 +15,17 @@ The table f(u, psi): u = ln r over one period `lnr_period` (rows), psi the comov
   - ridged filaments (1 - |n|)^2 of a second such field: thin bright lanes.
 The kernel turns f into the flux factor exp(sigma f - sigma^2 / 2) (the mean flux is unchanged).
 
+Two looks (STYLES), both Gaussian fields, so the mean flux stays unchanged:
+  - "fine" (the default): power-law spectrum, structure down to the table's resolution, plus the ridged
+    filaments: many thin hairlines;
+  - "knots": a steep spectrum (slope 4) with no ridges, the turnover at ~0.06 in ln r and azimuthal mode ~8:
+    thick, separate knots with dark gaps between them, closer to NASA Goddard's 2019 visualization. Meant for
+    a larger sigma (~1.6), a shorter layer life (streak_period ~40 M, so that the shear winds them up less) and
+    a thinner layer (H/r ~0.01, so that grazing rays smear them less).
+
     from bhray import streaks
     tab = streaks.pattern_table()          # float32 (BH_STREAK_NU, BH_STREAK_NPSI)
+    tab = streaks.style_table("knots")
 """
 
 from functools import cache
@@ -56,6 +65,20 @@ def pattern_table(seed=7, lnr_period=1.0, width=0.025, length=0.35, slope=1.6, r
     f = base + ridges * (ridge - ridge.mean()) / ridge.std()
     f = (f - f.mean()) / f.std()
     return np.ascontiguousarray(f, dtype=np.float32)
+
+
+# the parameters of pattern_table for each look (see the module docstring)
+STYLES = {
+    "fine": dict(width=0.025, length=0.35, slope=1.6, ridges=0.6),
+    "knots": dict(width=0.02, length=0.12, slope=4.0, ridges=0.0),
+}
+
+
+def style_table(style="fine"):
+    """The streak table of a named look (STYLES)."""
+    if style not in STYLES:
+        raise ValueError(f"unknown streak style {style!r}; one of {', '.join(STYLES)}")
+    return pattern_table(**STYLES[style])
 
 
 def log_flux(tab, a, sense, sigma, period, lnr_period, t, x, y, r):

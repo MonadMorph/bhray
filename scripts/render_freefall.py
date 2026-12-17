@@ -45,7 +45,7 @@ import numpy as np
 from PIL import Image
 
 from bhray import color, cpu, disk_model, kerr, regions, trajectory
-from bhray.film import ExposureFilter, Film
+from bhray.film import ExposureFilter, Film, WhiteBalanceFilter
 from bhray.hud import Hud
 from bhray.pacing import Pacing
 from bhray.video import Overlay, open_encoder
@@ -82,6 +82,9 @@ def main():
     p.add_argument("--seconds", type=float, default=90.0, help="length of the film (the last frame is at this time)")
     p.add_argument("--pace", choices=("ramps", "uniform"), default="ramps",
                    help="ramps: slow motion around the regions; uniform: one pace for the whole film")
+    p.add_argument("--far-pace", type=float, default=0.0,
+                   help="ramps: beyond ~6 M the pace grows as r^this, so a fall from far away moves quickly through the "
+                        "approach (0: one cruise pace out there; 2 with --r0 20: at 8 M after 31 s of 90)")
     p.add_argument("--no-hud", action="store_true", help="no map, pace panel or captions of the crossings")
     p.add_argument("--no-rear", action="store_true", help="no rear view picture-in-picture")
     p.add_argument("--rear-size", default=None, help="size of the rear view in pixels (default: a quarter of the frame, e.g. 480x270)")
@@ -98,6 +101,14 @@ def main():
                    help="the gas orbits with the hole's spin (prograde) or against it (retrograde: inner edge at the "
                         "retrograde ISCO, 8.72 M for a = 0.9)")
     p.add_argument("--exposure", type=float, default=0.0, help="stops, added to the automatic exposure")
+    p.add_argument("--look", choices=tuple(color.LOOKS), default="physical",
+                   help="the camera's response (color.py): physical (Reinhard, the colour as it is), or vivid (automatic "
+                        "white balance: every observed temperature times one factor, as a global Doppler shift; "
+                        "compressed luminance, more saturation, soft highlights; the light itself, a blackbody at g T, "
+                        "is the same)")
+    p.add_argument("--white-balance", type=float, default=None,
+                   help="look: the frame's log-average temperature is scaled to this (K; default: the look's; 0 = off)")
+    p.add_argument("--saturation", type=float, default=None, help="look: saturation (default: the look's)")
     p.add_argument("--exposure-mode", choices=("auto", "fixed"), default="auto",
                    help="auto: the exposure follows the light (smoothly, 0.8 s); fixed: the hottest gas at rest is Y = 1")
     p.add_argument("--hold", type=float, default=1.5, help="seconds that the last frame is held while the film fades out")
@@ -107,9 +118,34 @@ def main():
     # streaks (decorative pattern carried by the gas at the exact Omega(r); streaks.py), opt-in, and the
     # exact early stops, on by default (they give the same image)
     p.add_argument("--streaks", type=float, default=0.0, help="streak contrast of the disk (sigma of the log flux; 0 = smooth; try 0.8)")
+    p.add_argument("--streak-style", choices=("fine", "knots"), default="fine",
+                   help="streak look (bhray/streaks.py): fine hairlines, or thick separate knots (try --streaks 1.6 "
+                        "--streak-period 40 --slab-h 0.01)")
     p.add_argument("--streak-density", type=float, default=0.5, help="streaks: the density scales as flux^this")
     p.add_argument("--streak-period", type=float, default=100.0, help="streaks: life of a pattern layer (M)")
     p.add_argument("--slab-h", type=float, default=0.05, help="disk thickness H/r (0.02 keeps the streaks sharp at grazing views)")
+    # the disk's edges (structs.trace_params; all off by default): the inner edge glows on into the plunging region
+    # instead of ending at the ISCO, the outer disk thickens and breaks up instead of ending smoothly
+    p.add_argument("--isco-flux", type=float, default=0.0,
+                   help="torque at the ISCO (Agol & Krolik 2000): the flux there is this times the peak flux (0: Novikov-Thorne, "
+                        "zero at the ISCO; try 0.3). --t-peak stays the hottest gas")
+    p.add_argument("--plunge", type=float, default=0.0,
+                   help="gas inside the ISCO falls on the ISCO orbit's geodesic (Cunningham 1975) through the event horizon "
+                        "to just above the inner one, starting with this inward speed |u^r| (0: no gas there; try 0.08); "
+                        "glows only with --isco-flux")
+    p.add_argument("--plunge-inflow", type=float, default=0.002,
+                   help="plunging gas: the disk's inflow speed at the ISCO, from which its density follows by continuity "
+                        "(small: it thins out within a short distance inside the ISCO and is nearly transparent further in)")
+    p.add_argument("--plunge-beta", type=float, default=6.0,
+                   help="plunging gas: T = T(ISCO) (r / r_ISCO)^this (steep: it glows just inside the ISCO, then fades, "
+                        "well below the disk)")
+    p.add_argument("--plunge-streaks", type=float, default=0.25,
+                   help="plunging gas: streak contrast relative to the disk's, reached by 0.75 r_ISCO (faint spirals)")
+    p.add_argument("--streak-grow", type=float, default=0.0,
+                   help="the streak contrast grows outward as (1 + this (r / slab_taper)^2): the outer disk breaks up into "
+                        "clumps (try 0.35)")
+    p.add_argument("--slab-flare", type=float, default=0.0, help="the disk thickens outward as H = slab_h r (r / r_in)^this (try 0.3)")
+    p.add_argument("--slab-taper", type=float, default=15.0, help="the disk's optical depth falls off beyond this radius (M)")
     # step size and escape radius (r_escape 300 changes nothing visible)
     p.add_argument("--eps", type=float, default=0.02,
                    help="step size (fraction of r per step) with the camera outside the horizon (measured 2026-12-03, FP32: "
@@ -163,29 +199,36 @@ def main():
     isco = kerr.r_isco(a_disk)
     print(f"disk: {args.disk_rotation}, inner edge at the ISCO r = {isco:.3f} M")
     events = regions.events(wl, a, isco=isco)
-    pacing = Pacing(wl, a, args.pace, (n_total - 1) / args.fps, isco=isco)        # the last frame (index n_total - 1) is the end
+    pacing = Pacing(wl, a, args.pace, (n_total - 1) / args.fps, isco=isco, far_slope=args.far_pace)        # the last frame (index n_total - 1) is the end
     taus = pacing.tau_at(np.arange(n_total) / args.fps)
     n_inside = int(np.sum([wl.radius(t) < r_plus for t in taus]))
     print(f"{n_total} frames at {args.fps} fps = {args.seconds:g} s; {n_inside} frames inside the event horizon")
     print("\n".join(pacing.describe(events)))
 
-    unit = disk_model.temperature_unit_for_peak(args.t_peak, a)   # fixed by the prograde disk: same Mdot either way
+    unit = disk_model.temperature_unit_for_peak(args.t_peak, a, args.isco_flux)   # fixed by the prograde disk: same Mdot either way
     table = color.blackbody_table()
-    t_hot = disk_model.peak_temperature(a_disk, unit)
+    t_hot = disk_model.peak_temperature(a_disk, unit, args.isco_flux)
     print(f"hottest gas {t_hot:,.0f} K")
     y_ref = float(table.xyz(np.array([t_hot]))[0, 1])   # hottest gas at rest -> Y = 1
     first, last = (0, n_total) if args.frames is None else map(int, args.frames.split(":"))
-    film = Film(size=(W, H), ssaa=args.ssaa, star_width=args.star_width)
+    look = color.LOOKS[args.look]
+    if args.white_balance is not None:
+        look = dataclasses.replace(look, white_balance=args.white_balance or None)
+    if args.saturation is not None:
+        look = dataclasses.replace(look, saturation=args.saturation)
+    print(f"look: {args.look} {look}")
+    film = Film(size=(W, H), ssaa=args.ssaa, star_width=args.star_width, streak_style=args.streak_style, look=look)
     print(f"star texture and kernels ready; tracing on {film.tracer.device_name}")
     overlay = Overlay((W, H), args.seconds + args.hold, "bhray", "falling into a Kerr black hole", time_scale=1.0)
-    exposure = ExposureFilter(args.fps)
+    exposure, balance = ExposureFilter(args.fps), WhiteBalanceFilter(args.fps)
     rear_on = not args.no_rear and not args.no_hud
-    rear_film, exposure_rear = None, ExposureFilter(args.fps)
+    rear_film, exposure_rear, balance_rear = None, ExposureFilter(args.fps), WhiteBalanceFilter(args.fps)
     if rear_on:
         rw, rh = map(int, args.rear_size.lower().split("x")) if args.rear_size else (W // 4, H // 4)
-        rear_film = Film(size=(rw, rh), ssaa=2, star_texture=film.tex)
+        rear_film = Film(size=(rw, rh), ssaa=2, star_texture=film.tex, streak_style=args.streak_style, look=look)
     hud = None if args.no_hud else Hud((W, H), a, wl, pacing, events, isco=isco, yaw_deg=args.yaw,
-                                       disk_label="gas disk" if args.disk_rotation == "prograde" else "gas disk (retrograde)")
+                                       disk_label="gas disk" if args.disk_rotation == "prograde" else "gas disk (retrograde)",
+                                       plunging=args.plunge > 0)
     video = out / "kerr_freefall.mp4"
     enc = open_encoder(video, (W, H), args.fps)
     log = open(out / "frames.csv", "w", newline="")
@@ -214,7 +257,10 @@ def main():
                                         p_max=args.p_max if inside else 1.0e30, max_steps=30000 if inside else 100_000,
                                         eps=args.eps_inside if inside else args.eps, r_escape=args.r_escape,
                                         slab_h=args.slab_h, streaks=args.streaks, streak_density=args.streak_density,
-                                        streak_period=args.streak_period, **stops)
+                                        streak_period=args.streak_period, streak_grow=args.streak_grow,
+                                        slab_flare=args.slab_flare, slab_taper=args.slab_taper, isco_flux=args.isco_flux,
+                                        plunge=args.plunge, plunge_beta=args.plunge_beta,
+                                        plunge_streaks=args.plunge_streaks, plunge_inflow=args.plunge_inflow, **stops)
 
     def mirrored_at(r):
         """True if the frame at camera radius r shows the mirror universe."""
@@ -237,8 +283,10 @@ def main():
                 gain = exposure.sky_gain() if args.sky_follows_exposure else 1.0
             elif y_auto is not None:
                 y = y_auto
+        k_frame = film.white_balance(fields)       # None without white balance (or nothing lit)
+        k = balance.update(k_frame) if filtered else (k_frame if k_frame is not None else balance.update(None))
         img = film.frame(fields, a_disk, unit, y, exposure=args.exposure, sky_gain=gain, cam=cam, slab=True, failed_black=inside,
-                         mirror_seam=seam_spin(r))
+                         mirror_seam=seam_spin(r), balance=k)
         st = fields["status"]
         n = st.size
         frac = [float((st == s).sum()) / n for s in (1, 6, 3, 2)] + [float(((st == 4) | (st == 5) | (st == 0)).sum()) / n]
@@ -252,8 +300,9 @@ def main():
         cam = yawed(wl.frame(tau, rear_film.W * rear_film.ssaa, rear_film.H * rear_film.ssaa, args.fov), 180.0)
         fields, _ = rear_film.trace(cam, params, unit=unit, precision=precision)
         y = exposure_rear.update(rear_film.auto_exposure_slab(fields)) if args.exposure_mode == "auto" else y_ref
+        k = balance_rear.update(rear_film.white_balance(fields))
         return rear_film.frame(fields, a_disk, unit, y, exposure=args.exposure, sky_gain=1.0, cam=cam, slab=True, failed_black=inside,
-                               mirror_seam=seam_spin(r))
+                               mirror_seam=seam_spin(r), balance=k)
 
     # Post-processing on its own thread. The GPU part of a frame (trace, shading, glare,
     # 8-bit conversion and the copy to the host) needs nothing from the host's part (on-screen display, captions,
@@ -335,7 +384,7 @@ def main():
     if args.stills != "none":
         radii = [2.5, r_plus * 1.02, 0.5 * (r_plus + r_minus), 0.5 * r_minus, 0.1] if args.stills == "auto" \
             else [float(x) for x in args.stills.split(",")]
-        big = Film(size=(3840, 2160), ssaa=2, star_texture=film.tex)
+        big = Film(size=(3840, 2160), ssaa=2, star_texture=film.tex, streak_style=args.streak_style, look=look)
         for rs in radii:
             if rs < wl.r_min:
                 print(f"  (no still at r = {rs:.3f}: the camera does not get that close, r_min = {wl.r_min:.3f})")

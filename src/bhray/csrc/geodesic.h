@@ -33,13 +33,23 @@ struct TraceParams {
     real r_fall;      // exact early stop (0: off): a ray outside r_+ that moves inward below r_fall (at most
                       // the prograde photon orbit, below which no photon turns back out) ends with fall_status
     // Streaks in the slab (decorative, opt-in; slab.h): a pattern carried by the gas at its Omega(r).
-    real streak_amp;     //   sigma of the log flux of the pattern (0: off); T ~ flux^(1/4)
+    real streak_amp;     //   sigma of the log flux of the pattern (0: off); the emitted light ~ flux
     real streak_density; //   the gas density (absorption) also scales as flux^streak_density
     real streak_period;  //   each of the two pattern layers lives this long (M), then is reseeded
     real streak_lnr;     //   radial period of the pattern table, in ln r
     real streak_t0;      //   added to the Kerr-Schild time of each sample (a static camera's frame time)
     real slab_sample;    //   with streaks: the emission is sampled at most this fraction of r apart along a step
                          //   (sub-chords of the step through the gas; 0: once per step)
+    real streak_grow;    //   the streak sigma grows outward: sigma (1 + streak_grow (r / slab_taper)^2) (0: constant)
+    // The plunging region (slab only, slab.h): gas inside the ISCO falling on the geodesic of the ISCO orbit.
+    real plunge_r;       //   inner end of the plunging gas, between the horizons (0: no gas inside disk_r_in)
+    real plunge_e;       //   energy E and angular momentum L (per unit mass, in the hole's azimuth) of the
+    real plunge_l;       //   ISCO orbit, which the plunging gas keeps
+    real plunge_streaks; //   streak sigma of the plunging gas / the disk's (from 1 at the ISCO to this by 0.75 r_in)
+    real isco_flux;      //   host only (the tables): flux at the ISCO / zero-torque peak flux (torque at the ISCO)
+    real plunge_u0;      //   host only (the tables): inward speed |u^r| of the gas at the ISCO (the streaks' flow)
+    real plunge_inflow;  //   host only (the tables): the disk's inflow speed at the ISCO (the density's drop)
+    real plunge_beta;    //   host only (the tables): plunging gas temperature T(r_in) (r / r_in)^plunge_beta
     int max_steps;    // give up after this many steps
     int disk_on;      // 1: the disk is present, 0: no disk
     int disk_mode;    // 0: opaque sheet at z = 0 (the first crossing ends the ray), 1: slab
